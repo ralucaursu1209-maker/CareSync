@@ -1,0 +1,94 @@
+@startuml
+title CareSync — Crearea unei programări
+
+skinparam backgroundColor #FAFAFA
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+
+skinparam activity {
+    BackgroundColor #DBEAFE
+    BorderColor #64748B
+    FontColor #1E293B
+    DiamondBackgroundColor #FEF3C7
+    DiamondBorderColor #D97706
+    StartColor #059669
+    EndColor #475569
+}
+
+|Pacient|
+start
+:Accesează secțiunea Programări;
+
+note right
+  Precondiție:
+  pacientul este autentificat
+  printr-un cont activ.
+end note
+
+|Sistem CareSync|
+:Afișează serviciile medicale active;
+
+|Pacient|
+:Selectează serviciul medical;
+
+|Sistem CareSync|
+:Afișează medicii, cabinetele
+și intervalele disponibile;
+
+repeat
+    |Pacient|
+    :Selectează medicul, cabinetul
+    și ora consultației;
+
+    |Sistem CareSync|
+    :Calculează ora de sfârșit
+    folosind durata serviciului;
+    :Afișează detaliile programării
+    și tariful;
+
+    |Pacient|
+    if (Confirmă programarea?) then (Da)
+
+        |Sistem CareSync|
+        :Verifică din nou disponibilitatea
+        medicului, cabinetului și pacientului;
+        :Verifică programul de lucru
+        și perioadele de indisponibilitate;
+
+        if (Interval disponibil?) then (Da)
+            :Rezervă intervalul;
+            :Salvează programarea
+            cu status ACTIVA și tariful rezervat;
+
+            note right
+              Verificarea finală și salvarea
+              sunt coordonate pentru a evita
+              rezervările simultane.
+            end note
+
+            :Afișează confirmarea;
+
+            |Pacient|
+            :Vizualizează confirmarea;
+            stop
+
+        else (Nu)
+            :Informează pacientul că
+            intervalul nu mai este disponibil;
+            :Actualizează opțiunile disponibile;
+        endif
+
+    else (Nu)
+        |Pacient|
+        :Renunță la crearea programării;
+        stop
+    endif
+
+    |Pacient|
+repeat while (Alege alt interval?) is (Da) not (Nu)
+
+:Închide procesul fără programare;
+stop
+
+@enduml

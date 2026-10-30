@@ -1,0 +1,51 @@
+@startuml
+title CareSync — Stările unei programări
+
+top to bottom direction
+hide empty description
+
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam roundcorner 18
+skinparam nodesep 60
+skinparam ranksep 65
+skinparam ArrowColor #64748B
+skinparam ArrowFontSize 12
+
+skinparam state {
+    BorderColor #64748B
+    FontColor #1E293B
+    StartColor #334155
+    EndColor #334155
+}
+
+state "ACTIVA" as Activa #DBEAFE
+Activa : Interval rezervat
+Activa : Tarif păstrat la rezervare
+Activa : Reprogramare permisă înainte de începere
+Activa : numai dacă noul interval este disponibil
+
+state "ANULATA" as Anulata #FEE2E2
+Anulata : Interval eliberat
+Anulata : Înregistrare păstrată
+
+state "FINALIZATA" as Finalizata #D1FAE5
+Finalizata : Consultație încheiată
+Finalizata : Diagnostic și tratament înregistrate
+Finalizata : sau mențiune că tratamentul nu este necesar
+
+[*] -down-> Activa : Creare validată
+
+Activa -right-> Activa : Reprogramare
+
+Activa -down-> Anulata : Anulare autorizată
+Activa -down-> Finalizata : Finalizare de către medic
+
+Anulata -[hidden]right-> Finalizata
+
+Anulata -down-> [*]
+Finalizata -down-> [*]
+
+@enduml

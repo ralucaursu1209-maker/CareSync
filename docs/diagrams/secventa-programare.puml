@@ -1,0 +1,76 @@
+@startuml
+title CareSync — Crearea unei programări
+
+skinparam backgroundColor #FAFAFA
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+hide footbox
+
+actor Pacient as P #DBEAFE
+boundary "Interfață programări" as UI #DBEAFE
+control "Serviciu programări" as SP #D1FAE5
+database "Bază de date" as BD #FEF3C7
+
+note over P, UI
+  Precondiție: pacientul este autentificat
+  printr-un cont activ.
+end note
+
+P -> UI : Accesează secțiunea Programări
+UI -> SP : Solicită serviciile medicale active
+SP -> BD : Citește serviciile active
+BD --> SP : Lista serviciilor
+SP --> UI : Lista serviciilor
+UI --> P : Afișează serviciile
+
+P -> UI : Selectează serviciul medical
+UI -> SP : Solicită opțiunile disponibile(serviciuId)
+SP -> BD : Citește medicii, programul de lucru,\ncabinetele, indisponibilitățile și programările
+BD --> SP : Date pentru calcularea disponibilității
+SP -> SP : Determină intervalele disponibile\nîn funcție de durata serviciului
+SP --> UI : Medici, cabinete și intervale disponibile
+UI --> P : Afișează opțiunile
+
+P -> UI : Selectează medicul, cabinetul și ora
+UI --> P : Afișează detaliile și tariful
+
+alt Pacientul confirmă
+    P -> UI : Confirmă programarea
+    UI -> SP : Creează programare(serviciuId,\nmedicId, cabinetId, început)
+
+    SP -> SP : Verifică identitatea, rolul\nși validitatea datelor
+
+    group Tranzacție cu protecție împotriva rezervărilor concurente
+        SP -> BD : Începe tranzacția și aplică\nprotecția pentru verificare și rezervare
+        SP -> BD : Recitește serviciul și verifică disponibilitatea\nmedicului, cabinetului și pacientului
+        BD --> SP : Date actualizate și rezultat verificare
+        SP -> SP : Calculează sfârșitul și tariful rezervat
+
+        alt Interval disponibil și date valide
+            SP -> BD : Inserează programarea cu status ACTIVA,\nintervalul și tariful rezervat
+            BD --> SP : Identificatorul programării
+            SP -> BD : Confirmă tranzacția
+            BD --> SP : Tranzacție confirmată
+        else Interval ocupat sau date nevalide
+            SP -> BD : Anulează tranzacția
+            BD --> SP : Tranzacție anulată
+        end
+    end
+
+    alt Programarea a fost salvată
+        SP --> UI : Confirmare și detalii programare
+        UI --> P : Afișează confirmarea
+    else Programarea nu a fost salvată
+        SP --> UI : Motivul respingerii
+        UI --> P : Afișează mesajul și solicită\no nouă selecție
+    end
+
+else Pacientul renunță
+    P -> UI : Renunță
+    UI --> P : Închide formularul fără salvare
+end
+
+@enduml

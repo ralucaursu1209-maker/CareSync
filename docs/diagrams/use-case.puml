@@ -1,0 +1,99 @@
+@startuml
+left to right direction
+
+skinparam backgroundColor #FAFAFA
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam linetype polyline
+skinparam nodesep 25
+skinparam ranksep 35
+skinparam packageStyle rectangle
+
+skinparam actor {
+    BorderColor #475569
+    FontColor #334155
+}
+
+skinparam usecase {
+    BorderColor #94A3B8
+    FontColor #1E293B
+}
+
+skinparam rectangle {
+    BorderColor #94A3B8
+    FontColor #1E293B
+}
+
+title CareSync — Diagrama cazurilor de utilizare
+
+actor "Pacient" as P
+actor "Medic" as M
+actor "Administrator" as A
+
+P -[hidden]right- M
+M -[hidden]right- A
+
+rectangle "Sistemul CareSync" #FFFFFF {
+
+    together {
+        rectangle "Funcționalități pacient" as GP #EFF6FF {
+            usecase "UC-02\nConsultarea propriului\nistoric medical" as P1 #DBEAFE
+
+            usecase "UC-03\nCrearea unei programări" as P2 #DBEAFE
+
+            usecase "UC-04\nAnularea unei\nprogramări proprii" as P3 #DBEAFE
+
+            usecase "UC-05\nReprogramarea unei\nconsultații proprii" as P4 #DBEAFE
+        }
+
+        rectangle "Funcționalități medic" as GM #ECFDF5 {
+            usecase "UC-06\nVizualizarea\nprogramărilor proprii" as M1 #D1FAE5
+
+            usecase "UC-07\nConsultarea istoricului\nmedical al pacientului" as M2 #D1FAE5
+
+            usecase "UC-08\nÎnregistrarea diagnosticului\nși tratamentului" as M3 #D1FAE5
+        }
+
+        rectangle "Funcționalități administrator" as GA #FFFBEB {
+            usecase "UC-09\nGestionarea conturilor\nutilizatorilor" as A1 #FEF3C7
+
+            usecase "UC-10\nGestionarea programărilor\nclinicii" as A2 #FEF3C7
+
+            usecase "UC-11\nGestionarea programului de lucru\nși a indisponibilității medicilor" as A3 #FEF3C7
+
+            usecase "UC-12\nGestionarea cabinetelor\nși a disponibilității acestora" as A4 #FEF3C7
+
+            usecase "UC-13\nGestionarea serviciilor medicale\n(denumire, durată, tarif)" as A5 #FEF3C7
+
+            usecase "UC-14\nConsultarea rapoartelor\nadministrative" as A6 #FEF3C7
+        }
+    }
+
+    GP -[hidden]right- GM
+    GM -[hidden]right- GA
+}
+
+P -- P1
+P -- P2
+P -- P3
+P -- P4
+
+M -- M1
+M -- M2
+M -- M3
+
+A -- A1
+A -- A2
+A -- A3
+A -- A4
+A -- A5
+A -- A6
+
+legend bottom
+    UC-01 — Autentificare: precondiție pentru toate acțiunile reprezentate.
+    Accesul este permis în funcție de rolul utilizatorului.
+    Grupurile colorate organizează vizual funcționalitățile.
+endlegend
+
+@enduml

@@ -1,0 +1,160 @@
+@startuml
+top to bottom direction
+
+skinparam backgroundColor #FAFAFA
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 50
+
+skinparam class {
+    BorderColor #64748B
+    FontColor #1E293B
+    BackgroundColor #FFFFFF
+}
+
+title CareSync — Diagrama de clase
+
+abstract class "Utilizator" as Utilizator #EDE9FE {
+    id : UUID
+    nume : String
+    prenume : String
+    email : AdresaEmail
+    hashParola : String
+    activ : Boolean
+}
+
+class "Pacient" as Pacient #DBEAFE {
+    telefon : String
+}
+
+class "Medic" as Medic #D1FAE5 {
+    specializare : String
+}
+
+class "Administrator" as Administrator #FEF3C7
+
+Utilizator <|-- Pacient
+Utilizator <|-- Medic
+Utilizator <|-- Administrator
+
+class "Cabinet" as Cabinet #FEF3C7 {
+    id : UUID
+    denumire : String
+    locatie : String
+}
+
+class "ServiciuMedical" as ServiciuMedical #FEF3C7 {
+    id : UUID
+    denumire : String
+    durataMinute : Integer
+    tarif : SumaMonetara
+    activ : Boolean
+}
+
+class "ProgramLucruMedic" as ProgramLucruMedic #D1FAE5 {
+    id : UUID
+    medicId : UUID
+    cabinetId : UUID
+    interval : IntervalOrar
+}
+
+class "PerioadăIndisponibilitate" as Indisponibilitate #D1FAE5 {
+    id : UUID
+    medicId : UUID [0..1]
+    cabinetId : UUID [0..1]
+    interval : IntervalOrar
+    motiv : String
+}
+
+class "Programare" as Programare #DBEAFE {
+    id : UUID
+    pacientId : UUID
+    medicId : UUID
+    cabinetId : UUID
+    serviciuMedicalId : UUID
+    interval : IntervalOrar
+    tarifRezervat : SumaMonetara
+    status : StatusProgramare
+    --
+    +anuleaza()
+    +reprogrameaza(intervalNou : IntervalOrar)
+}
+
+class "Consultație" as Consultatie #FCE7F3 {
+    id : UUID
+    programareId : UUID
+    dataConsultatiei : DateTime
+    diagnostic : String
+    tratament : String
+    --
+    +inregistreazaRezultat(diagnostic : String, tratament : String)
+}
+
+class "IntervalOrar" as IntervalOrar <<Value Object>> #F1F5F9 {
+    inceput : DateTime
+    sfarsit : DateTime
+}
+
+class "AdresăEmail" as AdresaEmail <<Value Object>> #F1F5F9 {
+    valoare : String
+}
+
+class "SumăMonetară" as SumaMonetara <<Value Object>> #F1F5F9 {
+    valoare : Decimal
+    moneda : String
+}
+
+enum StatusProgramare {
+    ACTIVA
+    ANULATA
+    FINALIZATA
+}
+
+Pacient "1" -- "0..*" Programare : efectuează
+Medic "1" -- "0..*" Programare : are
+Cabinet "1" -- "0..*" Programare : găzduiește
+ServiciuMedical "1" -- "0..*" Programare : serviciu rezervat
+
+Programare "1" -- "0..1" Consultatie : consultație asociată
+
+Medic "1" -- "0..*" ProgramLucruMedic : program de lucru
+Cabinet "1" -- "0..*" ProgramLucruMedic : loc de desfășurare
+
+Medic "0..1" -- "0..*" Indisponibilitate
+Cabinet "0..1" -- "0..*" Indisponibilitate
+
+note right of Indisponibilitate
+    {xor}
+    Se referă fie la un medic,
+    fie la un cabinet.
+    Exact un identificator este completat.
+end note
+
+note bottom of IntervalOrar
+    Obiect imuabil.
+    sfarsit > inceput
+end note
+
+note bottom of SumaMonetara
+    Obiect imuabil.
+    valoare >= 0
+end note
+
+note right of Administrator
+    Gestionează conturi, programări,
+    programul medicilor, cabinete
+    și servicii medicale.
+    Consultă rapoarte administrative.
+end note
+
+legend bottom
+    Asocierile dintre agregate sunt realizate prin identificatori.
+    Tipurile obiectelor valoare sunt indicate în atribute.
+    Istoricul medical și rapoartele sunt obținute din datele existente.
+endlegend
+
+@enduml

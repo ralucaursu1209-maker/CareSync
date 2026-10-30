@@ -1,0 +1,20 @@
+# Fișiere generate de Maven
+target/
+
+# Configurări locale IntelliJ
+.idea/
+*.iml
+out/
+
+# Jurnale
+*.log
+
+# Configurări locale și secrete
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# Fișiere Windows
+Thumbs.db
+Desktop.ini

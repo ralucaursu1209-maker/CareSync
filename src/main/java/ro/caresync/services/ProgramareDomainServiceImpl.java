@@ -1,16 +1,19 @@
 package ro.caresync.services;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import ro.caresync.domain.IntervalOrar;
 import ro.caresync.domain.Programare;
 import ro.caresync.domain.ServiciuMedical;
 import ro.caresync.domain.StatusProgramare;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
 
 @Service
+@Transactional
 public class ProgramareDomainServiceImpl
         implements IProgramareDomainService {
 
@@ -29,68 +32,97 @@ public class ProgramareDomainServiceImpl
     }
 
     @Override
+    @Transactional(readOnly = true)
     public synchronized boolean esteDisponibil(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             IntervalOrar interval
     ) {
         return verificaDisponibilitate(
-                pacientId, medicId, cabinetId, interval, null
+                idPacient,
+                idMedic,
+                idCabinet,
+                interval,
+                null
         );
     }
 
     private boolean verificaDisponibilitate(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             IntervalOrar interval,
-            UUID programareExclusaId
+            Long idProgramareExclusa
     ) {
-        Objects.requireNonNull(pacientId, "Pacientul este obligatoriu.");
-        Objects.requireNonNull(medicId, "Medicul este obligatoriu.");
-        Objects.requireNonNull(cabinetId, "Cabinetul este obligatoriu.");
-        Objects.requireNonNull(interval, "Intervalul este obligatoriu.");
+        Objects.requireNonNull(
+                idPacient, "Pacientul este obligatoriu."
+        );
 
-        boolean inProgram = disponibilitateRepository
-                .cautaProgramMedic(medicId)
+        Objects.requireNonNull(
+                idMedic, "Medicul este obligatoriu."
+        );
+
+        Objects.requireNonNull(
+                idCabinet, "Cabinetul este obligatoriu."
+        );
+
+        Objects.requireNonNull(
+                interval, "Intervalul este obligatoriu."
+        );
+
+        boolean programLucruValid = disponibilitateRepository
+                .cautaProgramMedic(idMedic)
                 .stream()
-                .anyMatch(program ->
-                        cabinetId.equals(program.getCabinetId())
-                                && program.contine(interval)
+                .anyMatch(p ->
+                        idCabinet.equals(p.getIdCabinet())
+                                && p.contine(interval)
                 );
 
-        if (!inProgram) {
+        if (!programLucruValid) {
             return false;
         }
 
         boolean medicIndisponibil = disponibilitateRepository
-                .cautaIndisponibilitatiMedic(medicId)
+                .cautaIndisponibilitatiMedic(idMedic)
                 .stream()
-                .anyMatch(perioada ->
-                        perioada.getInterval().seSuprapuneCu(interval)
+                .anyMatch(i ->
+                        i.getInterval().seSuprapuneCu(interval)
                 );
 
-        boolean cabinetIndisponibil = disponibilitateRepository
-                .cautaIndisponibilitatiCabinet(cabinetId)
-                .stream()
-                .anyMatch(perioada ->
-                        perioada.getInterval().seSuprapuneCu(interval)
-                );
-
-        if (medicIndisponibil || cabinetIndisponibil) {
+        if (medicIndisponibil) {
             return false;
         }
 
-        boolean existaSuprapunere = programareRepository.toate()
+        boolean cabinetIndisponibil = disponibilitateRepository
+                .cautaIndisponibilitatiCabinet(idCabinet)
                 .stream()
-                .filter(p -> !p.getId().equals(programareExclusaId))
-                .filter(p -> p.getStatus() != StatusProgramare.ANULATA)
-                .filter(p -> p.getInterval().seSuprapuneCu(interval))
+                .anyMatch(i ->
+                        i.getInterval().seSuprapuneCu(interval)
+                );
+
+        if (cabinetIndisponibil) {
+            return false;
+        }
+
+        boolean existaSuprapunere = programareRepository
+                .toate()
+                .stream()
+                .filter(p ->
+                        p.getStatus() == StatusProgramare.ACTIVA
+                )
+                .filter(p ->
+                        !p.getIdProgramare().equals(
+                                idProgramareExclusa
+                        )
+                )
                 .anyMatch(p ->
-                        pacientId.equals(p.getPacientId())
-                                || medicId.equals(p.getMedicId())
-                                || cabinetId.equals(p.getCabinetId())
+                        p.getInterval().seSuprapuneCu(interval)
+                                && (
+                                idPacient.equals(p.getIdPacient())
+                                        || idMedic.equals(p.getIdMedic())
+                                        || idCabinet.equals(p.getIdCabinet())
+                        )
                 );
 
         return !existaSuprapunere;
@@ -98,30 +130,30 @@ public class ProgramareDomainServiceImpl
 
     @Override
     public synchronized Programare creeazaProgramare(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             ServiciuMedical serviciu,
             LocalDateTime inceput,
             LocalDateTime acum
     ) {
         Programare programare = programareFactory.creeaza(
-                pacientId,
-                medicId,
-                cabinetId,
+                idPacient,
+                idMedic,
+                idCabinet,
                 serviciu,
                 inceput,
                 acum
         );
 
         if (!esteDisponibil(
-                pacientId,
-                medicId,
-                cabinetId,
+                idPacient,
+                idMedic,
+                idCabinet,
                 programare.getInterval()
         )) {
             throw new IllegalStateException(
-                    "Medicul, cabinetul sau pacientul nu este disponibil."
+                    "Intervalul selectat nu este disponibil."
             );
         }
 
@@ -130,14 +162,14 @@ public class ProgramareDomainServiceImpl
 
     @Override
     public synchronized Programare anuleazaProgramare(
-            UUID programareId,
+            Long idProgramare,
             LocalDateTime acum
     ) {
         Objects.requireNonNull(
                 acum, "Momentul curent este obligatoriu."
         );
 
-        Programare programare = gasesteProgramare(programareId);
+        Programare programare = gasesteProgramare(idProgramare);
 
         if (!programare.getInterval().inceput().isAfter(acum)) {
             throw new IllegalStateException(
@@ -146,128 +178,110 @@ public class ProgramareDomainServiceImpl
         }
 
         programare.anuleaza();
+
         return programareRepository.salveaza(programare);
     }
 
     @Override
     public synchronized Programare reprogrameazaProgramare(
-            UUID programareId,
+            Long idProgramare,
             IntervalOrar intervalNou,
             LocalDateTime acum
     ) {
-        Objects.requireNonNull(
-                intervalNou, "Intervalul este obligatoriu."
-        );
-        Objects.requireNonNull(
-                acum, "Momentul curent este obligatoriu."
-        );
+        Programare programare = gasesteProgramare(idProgramare);
 
-        Programare programare = gasesteProgramare(programareId);
-
-        if (programare.getStatus() != StatusProgramare.ACTIVA) {
-            throw new IllegalStateException(
-                    "Numai programările active pot fi reprogramate."
-            );
-        }
-
-        if (!programare.getInterval().inceput().isAfter(acum)
-                || !intervalNou.inceput().isAfter(acum)) {
-            throw new IllegalStateException(
-                    "Reprogramarea necesită intervale viitoare."
-            );
-        }
-
-        boolean disponibil = verificaDisponibilitate(
-                programare.getPacientId(),
-                programare.getMedicId(),
-                programare.getCabinetId(),
+        if (!verificaDisponibilitate(
+                programare.getIdPacient(),
+                programare.getIdMedic(),
+                programare.getIdCabinet(),
                 intervalNou,
-                programare.getId()
-        );
-
-        if (!disponibil) {
+                idProgramare
+        )) {
             throw new IllegalStateException(
                     "Noul interval nu este disponibil."
             );
         }
 
         programare.reprogrameaza(intervalNou, acum);
+
         return programareRepository.salveaza(programare);
     }
 
-    private Programare gasesteProgramare(UUID programareId) {
-        Objects.requireNonNull(
-                programareId, "ID-ul programării este obligatoriu."
-        );
-
-        return programareRepository.cautaDupaId(programareId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Programarea nu există."
-                ));
-    }
     @Override
     public synchronized Programare reprogrameazaProgramare(
-            UUID programareId,
-            UUID medicNouId,
-            UUID cabinetNouId,
+            Long idProgramare,
+            Long idMedicNou,
+            Long idCabinetNou,
             ServiciuMedical serviciuNou,
             LocalDateTime inceputNou,
             LocalDateTime acum
     ) {
-        Programare programare = gasesteProgramare(programareId);
+        Programare programare = gasesteProgramare(idProgramare);
 
-        /*
-         * Construim o copie pentru validare.
-         * Programarea originală rămâne neschimbată
-         * dacă datele sau disponibilitatea nu sunt valide.
-         */
-        Programare candidat = new Programare(
-                programare.getId(),
-                programare.getPacientId(),
-                programare.getMedicId(),
-                programare.getCabinetId(),
-                programare.getServiciuMedicalId(),
-                programare.getInterval(),
-                programare.getTarifRezervat(),
-                programare.getInterval().inceput().minusNanos(1)
+        Objects.requireNonNull(
+                serviciuNou, "Serviciul medical este obligatoriu."
         );
 
-        if (programare.getStatus() != StatusProgramare.ACTIVA) {
-            throw new IllegalStateException(
-                    "Numai programările active pot fi reprogramate."
+        Objects.requireNonNull(
+                inceputNou, "Începutul este obligatoriu."
+        );
+
+        IntervalOrar intervalNou;
+
+        if (programare.getIdServiciuMedical().equals(
+                serviciuNou.getIdServiciuMedical()
+        )) {
+            Duration durataRezervata = Duration.between(
+                    programare.getInterval().inceput(),
+                    programare.getInterval().sfarsit()
+            );
+
+            intervalNou = new IntervalOrar(
+                    inceputNou,
+                    inceputNou.plus(durataRezervata)
+            );
+
+        } else {
+            intervalNou = new IntervalOrar(
+                    inceputNou,
+                    inceputNou.plusMinutes(
+                            serviciuNou.getDurataMinute()
+                    )
             );
         }
 
-        candidat.reprogrameaza(
-                medicNouId,
-                cabinetNouId,
-                serviciuNou,
-                inceputNou,
-                acum
-        );
-
-        boolean disponibil = verificaDisponibilitate(
-                candidat.getPacientId(),
-                candidat.getMedicId(),
-                candidat.getCabinetId(),
-                candidat.getInterval(),
-                programare.getId()
-        );
-
-        if (!disponibil) {
+        if (!verificaDisponibilitate(
+                programare.getIdPacient(),
+                idMedicNou,
+                idCabinetNou,
+                intervalNou,
+                idProgramare
+        )) {
             throw new IllegalStateException(
-                    "Noul medic, cabinet sau interval nu este disponibil."
+                    "Noul interval nu este disponibil."
             );
         }
 
         programare.reprogrameaza(
-                medicNouId,
-                cabinetNouId,
+                idMedicNou,
+                idCabinetNou,
                 serviciuNou,
                 inceputNou,
                 acum
         );
 
         return programareRepository.salveaza(programare);
+    }
+
+    private Programare gasesteProgramare(Long idProgramare) {
+        Objects.requireNonNull(
+                idProgramare, "ID-ul programării este obligatoriu."
+        );
+
+        return programareRepository
+                .cautaDupaId(idProgramare)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Programarea nu există."
+                ));
     }
 }

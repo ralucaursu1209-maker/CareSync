@@ -1,5 +1,6 @@
 package ro.caresync.application;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ro.caresync.domain.*;
 import ro.caresync.services.IConsultatieDomainService;
@@ -9,7 +10,6 @@ import ro.caresync.services.IUtilizatorEntityRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
-import java.util.UUID;
 
 @Service
 public class ConsultatieWorkflowServiceImpl
@@ -20,6 +20,7 @@ public class ConsultatieWorkflowServiceImpl
     private final IConsultatieDomainService consultatieService;
     private final IAutentificareService autentificareService;
 
+    @Autowired
     public ConsultatieWorkflowServiceImpl(
             IUtilizatorEntityRepository utilizatorRepository,
             IProgramareEntityRepository programareRepository,
@@ -35,7 +36,7 @@ public class ConsultatieWorkflowServiceImpl
     @Override
     public Consultatie inregistreazaConsultatie(
             String token,
-            UUID programareId,
+            Long idProgramare,
             String diagnostic,
             String tratament
     ) {
@@ -47,17 +48,18 @@ public class ConsultatieWorkflowServiceImpl
             );
         }
 
-        Programare programare = gasesteProgramare(programareId);
+        Programare programare = gasesteProgramare(idProgramare);
 
-        if (!solicitant.getId().equals(programare.getMedicId())) {
+        if (!solicitant.getIdUtilizator()
+                .equals(programare.getIdMedic())) {
             throw new SecurityException(
                     "Programarea nu este atribuită acestui medic."
             );
         }
 
         return consultatieService.inregistreazaConsultatie(
-                programareId,
-                solicitant.getId(),
+                idProgramare,
+                solicitant.getIdUtilizator(),
                 LocalDateTime.now(),
                 diagnostic,
                 tratament
@@ -67,30 +69,31 @@ public class ConsultatieWorkflowServiceImpl
     @Override
     public List<Consultatie> vizualizeazaIstoric(
             String token,
-            UUID pacientId
+            Long idPacient
     ) {
         Utilizator solicitant = solicitantAutentificat(token);
 
         Objects.requireNonNull(
-                pacientId, "ID-ul pacientului este obligatoriu."
+                idPacient,
+                "ID-ul pacientului este obligatoriu."
         );
 
         if (solicitant instanceof Pacient) {
-            if (!solicitant.getId().equals(pacientId)) {
+            if (!solicitant.getIdUtilizator().equals(idPacient)) {
                 throw new SecurityException(
                         "Poți consulta numai istoricul propriu."
                 );
             }
 
-            return consultatieService.istoricPacient(pacientId);
+            return consultatieService.istoricPacient(idPacient);
         }
 
         if (solicitant instanceof Medic) {
             boolean areProgramareActiva = programareRepository
-                    .cautaDupaMedic(solicitant.getId())
+                    .cautaDupaMedic(solicitant.getIdUtilizator())
                     .stream()
                     .anyMatch(p ->
-                            pacientId.equals(p.getPacientId())
+                            idPacient.equals(p.getIdPacient())
                                     && p.getStatus()
                                     == StatusProgramare.ACTIVA
                     );
@@ -101,7 +104,7 @@ public class ConsultatieWorkflowServiceImpl
                 );
             }
 
-            return consultatieService.istoricPacient(pacientId);
+            return consultatieService.istoricPacient(idPacient);
         }
 
         throw new SecurityException(
@@ -110,28 +113,31 @@ public class ConsultatieWorkflowServiceImpl
     }
 
     private Utilizator solicitantAutentificat(String token) {
-        UUID utilizatorId =
+        Long idUtilizator =
                 autentificareService.utilizatorAutentificat(token);
 
         Utilizator utilizator = utilizatorRepository
-                .cautaDupaId(utilizatorId)
+                .cautaDupaId(idUtilizator)
                 .orElseThrow(() -> new SecurityException(
                         "Utilizatorul nu există."
                 ));
 
         if (!utilizator.isActiv()) {
-            throw new SecurityException("Contul este dezactivat.");
+            throw new SecurityException(
+                    "Contul este dezactivat."
+            );
         }
 
         return utilizator;
     }
 
-    private Programare gasesteProgramare(UUID id) {
+    private Programare gasesteProgramare(Long idProgramare) {
         Objects.requireNonNull(
-                id, "ID-ul programării este obligatoriu."
+                idProgramare,
+                "ID-ul programării este obligatoriu."
         );
 
-        return programareRepository.cautaDupaId(id)
+        return programareRepository.cautaDupaId(idProgramare)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Programarea nu există."
                 ));

@@ -8,7 +8,6 @@ import ro.caresync.services.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Currency;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,6 +15,7 @@ class TestConsultatieWorkflowService {
 
     private IConsultatieWorkflowService workflow;
     private IConsultatieEntityRepository consultatii;
+    private GeneratorId generatorId;
 
     private Pacient pacient;
     private Pacient altPacient;
@@ -33,6 +33,8 @@ class TestConsultatieWorkflowService {
 
     @BeforeEach
     void pregateste() {
+        generatorId = new GeneratorId();
+
         IUtilizatorEntityRepository utilizatori =
                 new UtilizatorEntityRepositoryImpl();
 
@@ -48,14 +50,15 @@ class TestConsultatieWorkflowService {
                 new ProgramareDomainServiceImpl(
                         programari,
                         disponibilitate,
-                        new ProgramareEntityFactoryImpl()
+                        new ProgramareEntityFactoryImpl(generatorId)
                 );
 
         IConsultatieDomainService consultatieService =
                 new ConsultatieDomainServiceImpl(
                         consultatii,
                         programari,
-                        programareService
+                        programareService,
+                        generatorId
                 );
 
         IParolaService parole = new ParolaServiceImpl();
@@ -74,31 +77,45 @@ class TestConsultatieWorkflowService {
         String hashParola = parole.genereazaHash("ParolaTest123!");
 
         pacient = new Pacient(
-                UUID.randomUUID(), "Pop", "Ana",
+                generatorId.urmatorulId(),
+                "Pop",
+                "Ana",
                 new AdresaEmail("ana@example.com"),
-                hashParola, "0700000001"
+                hashParola,
+                "0700000001"
         );
 
         altPacient = new Pacient(
-                UUID.randomUUID(), "Stan", "Dan",
+                generatorId.urmatorulId(),
+                "Stan",
+                "Dan",
                 new AdresaEmail("dan@example.com"),
-                hashParola, "0700000002"
+                hashParola,
+                "0700000002"
         );
 
         medic = new Medic(
-                UUID.randomUUID(), "Ionescu", "Maria",
+                generatorId.urmatorulId(),
+                "Ionescu",
+                "Maria",
                 new AdresaEmail("medic@example.com"),
-                hashParola, "Cardiologie"
+                hashParola,
+                "Cardiologie"
         );
 
         altMedic = new Medic(
-                UUID.randomUUID(), "Dima", "Ion",
+                generatorId.urmatorulId(),
+                "Dima",
+                "Ion",
                 new AdresaEmail("altmedic@example.com"),
-                hashParola, "Cardiologie"
+                hashParola,
+                "Cardiologie"
         );
 
         administrator = new Administrator(
-                UUID.randomUUID(), "Dima", "Elena",
+                generatorId.urmatorulId(),
+                "Dima",
+                "Elena",
                 new AdresaEmail("admin@example.com"),
                 hashParola
         );
@@ -129,7 +146,7 @@ class TestConsultatieWorkflowService {
                 administrator.getEmail(), "ParolaTest123!"
         );
 
-        UUID cabinetId = UUID.randomUUID();
+        Long idCabinet = generatorId.urmatorulId();
 
         SumaMonetara tarif = new SumaMonetara(
                 new BigDecimal("200"),
@@ -144,11 +161,11 @@ class TestConsultatieWorkflowService {
                 .withNano(0);
 
         Programare anterioara = new Programare(
-                UUID.randomUUID(),
-                pacient.getId(),
-                medic.getId(),
-                cabinetId,
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
+                pacient.getIdUtilizator(),
+                medic.getIdUtilizator(),
+                idCabinet,
+                generatorId.urmatorulId(),
                 new IntervalOrar(
                         inceput.minusDays(2),
                         inceput.minusDays(2).plusMinutes(30)
@@ -161,19 +178,19 @@ class TestConsultatieWorkflowService {
 
         consultatieAnterioara =
                 consultatieService.inregistreazaConsultatie(
-                        anterioara.getId(),
-                        medic.getId(),
+                        anterioara.getIdProgramare(),
+                        medic.getIdUtilizator(),
                         inceput.minusDays(2).plusMinutes(30),
                         "Diagnostic anterior",
                         "Nu se recomandă tratament"
                 );
 
         programare = new Programare(
-                UUID.randomUUID(),
-                pacient.getId(),
-                medic.getId(),
-                cabinetId,
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
+                pacient.getIdUtilizator(),
+                medic.getIdUtilizator(),
+                idCabinet,
+                generatorId.urmatorulId(),
                 new IntervalOrar(
                         inceput,
                         inceput.plusMinutes(30)
@@ -188,10 +205,11 @@ class TestConsultatieWorkflowService {
     @Test
     void pacientulVedeIstoriculPropriu() {
         assertEquals(
-                consultatieAnterioara.getId(),
+                consultatieAnterioara.getIdConsultatie(),
                 workflow.vizualizeazaIstoric(
-                        tokenPacient, pacient.getId()
-                ).getFirst().getId()
+                        tokenPacient,
+                        pacient.getIdUtilizator()
+                ).getFirst().getIdConsultatie()
         );
     }
 
@@ -200,7 +218,8 @@ class TestConsultatieWorkflowService {
         assertThrows(
                 SecurityException.class,
                 () -> workflow.vizualizeazaIstoric(
-                        tokenAltPacient, pacient.getId()
+                        tokenAltPacient,
+                        pacient.getIdUtilizator()
                 )
         );
     }
@@ -210,7 +229,8 @@ class TestConsultatieWorkflowService {
         assertEquals(
                 1,
                 workflow.vizualizeazaIstoric(
-                        tokenMedic, pacient.getId()
+                        tokenMedic,
+                        pacient.getIdUtilizator()
                 ).size()
         );
     }
@@ -220,7 +240,8 @@ class TestConsultatieWorkflowService {
         assertThrows(
                 SecurityException.class,
                 () -> workflow.vizualizeazaIstoric(
-                        tokenAltMedic, pacient.getId()
+                        tokenAltMedic,
+                        pacient.getIdUtilizator()
                 )
         );
     }
@@ -230,7 +251,8 @@ class TestConsultatieWorkflowService {
         assertThrows(
                 SecurityException.class,
                 () -> workflow.vizualizeazaIstoric(
-                        tokenAdministrator, pacient.getId()
+                        tokenAdministrator,
+                        pacient.getIdUtilizator()
                 )
         );
     }
@@ -239,19 +261,28 @@ class TestConsultatieWorkflowService {
     void mediculAtribuitPoateInregistraConsultatia() {
         Consultatie rezultat = workflow.inregistreazaConsultatie(
                 tokenMedic,
-                programare.getId(),
+                programare.getIdProgramare(),
                 "Diagnostic nou",
                 "Nu se recomandă tratament"
         );
 
-        assertEquals(programare.getId(), rezultat.getProgramareId());
-        assertEquals(StatusProgramare.FINALIZATA, programare.getStatus());
+        assertEquals(
+                programare.getIdProgramare(),
+                rezultat.getIdProgramare()
+        );
+
+        assertEquals(
+                StatusProgramare.FINALIZATA,
+                programare.getStatus()
+        );
+
         assertEquals(2, consultatii.toate().size());
 
         assertThrows(
                 SecurityException.class,
                 () -> workflow.vizualizeazaIstoric(
-                        tokenMedic, pacient.getId()
+                        tokenMedic,
+                        pacient.getIdUtilizator()
                 )
         );
     }
@@ -262,13 +293,17 @@ class TestConsultatieWorkflowService {
                 SecurityException.class,
                 () -> workflow.inregistreazaConsultatie(
                         tokenAltMedic,
-                        programare.getId(),
+                        programare.getIdProgramare(),
                         "Diagnostic",
                         "Nu se recomandă tratament"
                 )
         );
 
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
+
         assertEquals(1, consultatii.toate().size());
     }
 
@@ -278,13 +313,17 @@ class TestConsultatieWorkflowService {
                 SecurityException.class,
                 () -> workflow.inregistreazaConsultatie(
                         tokenPacient,
-                        programare.getId(),
+                        programare.getIdProgramare(),
                         "Diagnostic",
                         "Nu se recomandă tratament"
                 )
         );
 
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
+
         assertEquals(1, consultatii.toate().size());
     }
 
@@ -295,7 +334,8 @@ class TestConsultatieWorkflowService {
         assertThrows(
                 SecurityException.class,
                 () -> workflow.vizualizeazaIstoric(
-                        tokenPacient, pacient.getId()
+                        tokenPacient,
+                        pacient.getIdUtilizator()
                 )
         );
     }

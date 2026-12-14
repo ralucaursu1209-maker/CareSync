@@ -1,52 +1,109 @@
 package ro.caresync.domain;
 
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
 
+@Entity
+@Table(name = "consultatii")
 public class Consultatie {
 
-    private final UUID id;
-    private final UUID programareId;
-    private final LocalDateTime dataConsultatiei;
-    private final String diagnostic;
-    private final String tratament;
+    @Id
+    @Column(name = "id_consultatie")
+    private Long idConsultatie;
+
+    @NotNull
+    @Column(name = "id_programare", nullable = false, unique = true)
+    private Long idProgramare;
+
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_programare",
+            insertable = false,
+            updatable = false,
+            nullable = false,
+            unique = true
+    )
+    private Programare programare;
+
+    @NotNull
+    @Column(name = "data_consultatiei", nullable = false)
+    private LocalDateTime dataConsultatiei;
+
+    @NotBlank
+    @Column(
+            name = "diagnostic",
+            nullable = false,
+            columnDefinition = "TEXT"
+    )
+    private String diagnostic;
+
+    @NotBlank
+    @Column(
+            name = "tratament",
+            nullable = false,
+            columnDefinition = "TEXT"
+    )
+    private String tratament;
+
+    protected Consultatie() {
+    }
 
     public Consultatie(
-            UUID id,
-            UUID programareId,
+            Long idConsultatie,
+            Long idProgramare,
             LocalDateTime dataConsultatiei,
             String diagnostic,
             String tratament
     ) {
-        this.id = Objects.requireNonNull(
-                id, "ID-ul este obligatoriu."
+        this.idConsultatie = Objects.requireNonNull(
+                idConsultatie,
+                "ID-ul consultației este obligatoriu."
         );
-        this.programareId = Objects.requireNonNull(
-                programareId, "Programarea este obligatorie."
+
+        this.idProgramare = Objects.requireNonNull(
+                idProgramare,
+                "ID-ul programării este obligatoriu."
         );
+
         this.dataConsultatiei = Objects.requireNonNull(
-                dataConsultatiei, "Data consultației este obligatorie."
+                dataConsultatiei,
+                "Data consultației este obligatorie."
         );
-        this.diagnostic = textObligatoriu(diagnostic, "Diagnosticul");
-        this.tratament = textObligatoriu(tratament, "Tratamentul");
+
+        this.diagnostic = textObligatoriu(
+                diagnostic,
+                "Diagnosticul"
+        );
+
+        this.tratament = textObligatoriu(
+                tratament,
+                "Tratamentul"
+        );
     }
 
-    private static String textObligatoriu(String valoare, String camp) {
+    private static String textObligatoriu(
+            String valoare,
+            String camp
+    ) {
         if (valoare == null || valoare.isBlank()) {
             throw new IllegalArgumentException(
                     camp + " trebuie completat."
             );
         }
+
         return valoare.strip();
     }
 
-    public UUID getId() {
-        return id;
+    public Long getIdConsultatie() {
+        return idConsultatie;
     }
 
-    public UUID getProgramareId() {
-        return programareId;
+    public Long getIdProgramare() {
+        return idProgramare;
     }
 
     public LocalDateTime getDataConsultatiei() {

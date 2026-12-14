@@ -1,29 +1,37 @@
 package ro.caresync.application;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import ro.caresync.domain.*;
+import ro.caresync.services.GeneratorId;
 import ro.caresync.services.IParolaService;
 import ro.caresync.services.IUtilizatorEntityRepository;
 
 import java.util.Objects;
-import java.util.UUID;
 
 @Service
+@Transactional
 public class AdministrareConturiWorkflowServiceImpl
         implements IAdministrareConturiWorkflowService {
 
     private final IUtilizatorEntityRepository utilizatorRepository;
     private final IParolaService parolaService;
     private final IAutentificareService autentificareService;
+    private final GeneratorId generatorId;
 
+    @Autowired
     public AdministrareConturiWorkflowServiceImpl(
             IUtilizatorEntityRepository utilizatorRepository,
             IParolaService parolaService,
-            IAutentificareService autentificareService
+            IAutentificareService autentificareService,
+            GeneratorId generatorId
     ) {
         this.utilizatorRepository = utilizatorRepository;
         this.parolaService = parolaService;
         this.autentificareService = autentificareService;
+        this.generatorId = generatorId;
     }
 
     @Override
@@ -39,7 +47,7 @@ public class AdministrareConturiWorkflowServiceImpl
             verificaAdministrator(token);
 
             Pacient pacient = new Pacient(
-                    UUID.randomUUID(),
+                    generatorId.urmatorulId(),
                     nume,
                     prenume,
                     email,
@@ -65,7 +73,7 @@ public class AdministrareConturiWorkflowServiceImpl
             verificaAdministrator(token);
 
             Medic medic = new Medic(
-                    UUID.randomUUID(),
+                    generatorId.urmatorulId(),
                     nume,
                     prenume,
                     email,
@@ -90,7 +98,7 @@ public class AdministrareConturiWorkflowServiceImpl
             verificaAdministrator(token);
 
             Administrator administrator = new Administrator(
-                    UUID.randomUUID(),
+                    generatorId.urmatorulId(),
                     nume,
                     prenume,
                     email,
@@ -105,19 +113,23 @@ public class AdministrareConturiWorkflowServiceImpl
     @Override
     public void dezactiveazaCont(
             String token,
-            UUID utilizatorId
+            Long idUtilizator
     ) {
         synchronized (utilizatorRepository) {
             verificaAdministrator(token);
-            Utilizator utilizator = gasesteUtilizator(utilizatorId);
+
+            Utilizator utilizator =
+                    gasesteUtilizator(idUtilizator);
 
             if (utilizator instanceof Administrator
                     && utilizator.isActiv()) {
-                long administratoriActivi = utilizatorRepository.toate()
-                        .stream()
-                        .filter(u -> u instanceof Administrator)
-                        .filter(Utilizator::isActiv)
-                        .count();
+
+                long administratoriActivi =
+                        utilizatorRepository.toate()
+                                .stream()
+                                .filter(u -> u instanceof Administrator)
+                                .filter(Utilizator::isActiv)
+                                .count();
 
                 if (administratoriActivi <= 1) {
                     throw new IllegalStateException(
@@ -135,7 +147,7 @@ public class AdministrareConturiWorkflowServiceImpl
     @Override
     public Pacient modificaPacient(
             String token,
-            UUID pacientId,
+            Long idPacient,
             String nume,
             String prenume,
             AdresaEmail email,
@@ -144,7 +156,8 @@ public class AdministrareConturiWorkflowServiceImpl
         synchronized (utilizatorRepository) {
             verificaAdministrator(token);
 
-            Utilizator utilizator = gasesteUtilizator(pacientId);
+            Utilizator utilizator =
+                    gasesteUtilizator(idPacient);
 
             if (!(utilizator instanceof Pacient pacient)) {
                 throw new IllegalArgumentException(
@@ -152,7 +165,7 @@ public class AdministrareConturiWorkflowServiceImpl
                 );
             }
 
-            valideazaDate(pacientId, nume, prenume, email);
+            valideazaDate(idPacient, nume, prenume, email);
             verificaText(telefon, "Telefonul");
 
             pacient.actualizeazaDate(nume, prenume, email);
@@ -166,7 +179,7 @@ public class AdministrareConturiWorkflowServiceImpl
     @Override
     public Medic modificaMedic(
             String token,
-            UUID medicId,
+            Long idMedic,
             String nume,
             String prenume,
             AdresaEmail email,
@@ -175,7 +188,8 @@ public class AdministrareConturiWorkflowServiceImpl
         synchronized (utilizatorRepository) {
             verificaAdministrator(token);
 
-            Utilizator utilizator = gasesteUtilizator(medicId);
+            Utilizator utilizator =
+                    gasesteUtilizator(idMedic);
 
             if (!(utilizator instanceof Medic medic)) {
                 throw new IllegalArgumentException(
@@ -183,7 +197,7 @@ public class AdministrareConturiWorkflowServiceImpl
                 );
             }
 
-            valideazaDate(medicId, nume, prenume, email);
+            valideazaDate(idMedic, nume, prenume, email);
             verificaText(specializare, "Specializarea");
 
             medic.actualizeazaDate(nume, prenume, email);
@@ -197,7 +211,7 @@ public class AdministrareConturiWorkflowServiceImpl
     @Override
     public Administrator modificaAdministrator(
             String token,
-            UUID contAdministratorId,
+            Long idContAdministrator,
             String nume,
             String prenume,
             AdresaEmail email
@@ -206,7 +220,7 @@ public class AdministrareConturiWorkflowServiceImpl
             verificaAdministrator(token);
 
             Utilizator utilizator =
-                    gasesteUtilizator(contAdministratorId);
+                    gasesteUtilizator(idContAdministrator);
 
             if (!(utilizator instanceof Administrator administrator)) {
                 throw new IllegalArgumentException(
@@ -214,7 +228,12 @@ public class AdministrareConturiWorkflowServiceImpl
                 );
             }
 
-            valideazaDate(contAdministratorId, nume, prenume, email);
+            valideazaDate(
+                    idContAdministrator,
+                    nume,
+                    prenume,
+                    email
+            );
 
             administrator.actualizeazaDate(nume, prenume, email);
 
@@ -224,10 +243,11 @@ public class AdministrareConturiWorkflowServiceImpl
     }
 
     private void verificaAdministrator(String token) {
-        UUID administratorId =
+        Long idAdministrator =
                 autentificareService.utilizatorAutentificat(token);
 
-        Utilizator utilizator = gasesteUtilizator(administratorId);
+        Utilizator utilizator =
+                gasesteUtilizator(idAdministrator);
 
         if (!(utilizator instanceof Administrator)
                 || !utilizator.isActiv()) {
@@ -237,19 +257,20 @@ public class AdministrareConturiWorkflowServiceImpl
         }
     }
 
-    private Utilizator gasesteUtilizator(UUID utilizatorId) {
+    private Utilizator gasesteUtilizator(Long idUtilizator) {
         Objects.requireNonNull(
-                utilizatorId, "ID-ul utilizatorului este obligatoriu."
+                idUtilizator,
+                "ID-ul utilizatorului este obligatoriu."
         );
 
-        return utilizatorRepository.cautaDupaId(utilizatorId)
+        return utilizatorRepository.cautaDupaId(idUtilizator)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Utilizatorul nu există."
                 ));
     }
 
     private void valideazaDate(
-            UUID utilizatorId,
+            Long idUtilizator,
             String nume,
             String prenume,
             AdresaEmail email
@@ -258,13 +279,14 @@ public class AdministrareConturiWorkflowServiceImpl
         verificaText(prenume, "Prenumele");
 
         Objects.requireNonNull(
-                email, "Adresa de email este obligatorie."
+                email,
+                "Adresa de email este obligatorie."
         );
 
         boolean emailFolosit = utilizatorRepository.toate()
                 .stream()
                 .anyMatch(u ->
-                        !u.getId().equals(utilizatorId)
+                        !u.getIdUtilizator().equals(idUtilizator)
                                 && u.getEmail().valoare()
                                 .equalsIgnoreCase(email.valoare())
                 );

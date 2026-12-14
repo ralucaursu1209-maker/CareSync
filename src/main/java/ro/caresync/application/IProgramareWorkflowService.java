@@ -1,46 +1,47 @@
 package ro.caresync.application;
 
+import ro.caresync.domain.Cabinet;
 import ro.caresync.domain.IntervalOrar;
+import ro.caresync.domain.Medic;
 import ro.caresync.domain.Programare;
+import ro.caresync.domain.ServiciuMedical;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
-import ro.caresync.domain.Cabinet;
-import ro.caresync.domain.Medic;
-import ro.caresync.domain.ServiciuMedical;
 public interface IProgramareWorkflowService {
 
     Programare creeazaProgramare(
             String token,
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
-            UUID serviciuMedicalId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
+            Long idServiciuMedical,
             LocalDateTime inceput
     );
 
     Programare anuleazaProgramare(
             String token,
-            UUID programareId
+            Long idProgramare
     );
 
     Programare reprogrameazaProgramare(
             String token,
-            UUID programareId,
+            Long idProgramare,
             IntervalOrar intervalNou
     );
 
-    List<Programare> vizualizeazaProgramari(String token);
     Programare reprogrameazaProgramare(
             String token,
-            UUID programareId,
-            UUID medicNouId,
-            UUID cabinetNouId,
-            UUID serviciuMedicalNouId,
+            Long idProgramare,
+            Long idMedicNou,
+            Long idCabinetNou,
+            Long idServiciuMedicalNou,
             LocalDateTime inceputNou
     );
+
+    List<Programare> vizualizeazaProgramari(String token);
+
     List<Medic> mediciDisponibiliPentruSelectie(String token);
 
     List<Cabinet> cabinetePentruSelectie(String token);
@@ -49,10 +50,10 @@ public interface IProgramareWorkflowService {
 
     List<IntervalOrar> intervaleDisponibile(
             String token,
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
-            UUID serviciuMedicalId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
+            Long idServiciuMedical,
             IntervalOrar perioada
     );
 }

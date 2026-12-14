@@ -6,30 +6,32 @@ import ro.caresync.domain.AdresaEmail;
 import ro.caresync.domain.Pacient;
 import ro.caresync.services.*;
 
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
 class TestAutentificareService {
 
     private IAutentificareService autentificare;
     private IParolaService parole;
     private Pacient pacient;
+    private GeneratorId generatorId;
 
     @BeforeEach
     void pregateste() {
+        generatorId = new GeneratorId();
+
         IUtilizatorEntityRepository utilizatori =
                 new UtilizatorEntityRepositoryImpl();
 
         parole = new ParolaServiceImpl();
 
         pacient = new Pacient(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Pop",
                 "Ana",
                 new AdresaEmail("ana@example.com"),
@@ -51,8 +53,9 @@ class TestAutentificareService {
         );
 
         assertFalse(token.isBlank());
+
         assertEquals(
-                pacient.getId(),
+                pacient.getIdUtilizator(),
                 autentificare.utilizatorAutentificat(token)
         );
     }
@@ -134,10 +137,20 @@ class TestAutentificareService {
         String alDoilea = parole.genereazaHash("ParolaTest123!");
 
         assertNotEquals(primul, alDoilea);
-        assertTrue(parole.verifica("ParolaTest123!", primul));
-        assertTrue(parole.verifica("ParolaTest123!", alDoilea));
-        assertFalse(parole.verifica("AltaParola123!", primul));
+
+        assertTrue(
+                parole.verifica("ParolaTest123!", primul)
+        );
+
+        assertTrue(
+                parole.verifica("ParolaTest123!", alDoilea)
+        );
+
+        assertFalse(
+                parole.verifica("AltaParola123!", primul)
+        );
     }
+
     @Test
     void sesiuneaExpiraExactDupaDouaOre() {
         IUtilizatorEntityRepository utilizatori =
@@ -146,16 +159,19 @@ class TestAutentificareService {
         utilizatori.salveaza(pacient);
 
         Clock ceas = mock(Clock.class);
-        Instant inceput = Instant.parse("2030-06-10T08:00:00Z");
+
+        Instant inceput =
+                Instant.parse("2030-06-10T08:00:00Z");
 
         when(ceas.instant()).thenReturn(inceput);
         when(ceas.getZone()).thenReturn(ZoneOffset.UTC);
 
-        IAutentificareService serviciu = new AutentificareServiceImpl(
-                utilizatori,
-                parole,
-                ceas
-        );
+        IAutentificareService serviciu =
+                new AutentificareServiceImpl(
+                        utilizatori,
+                        parole,
+                        ceas
+                );
 
         String token = serviciu.autentifica(
                 pacient.getEmail(), "ParolaPacient123!"
@@ -167,7 +183,7 @@ class TestAutentificareService {
         );
 
         assertEquals(
-                pacient.getId(),
+                pacient.getIdUtilizator(),
                 serviciu.utilizatorAutentificat(token)
         );
 

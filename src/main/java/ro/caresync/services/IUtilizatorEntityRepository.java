@@ -5,13 +5,12 @@ import ro.caresync.domain.Utilizator;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 public interface IUtilizatorEntityRepository {
 
     Utilizator salveaza(Utilizator utilizator);
 
-    Optional<Utilizator> cautaDupaId(UUID id);
+    Optional<Utilizator> cautaDupaId(Long idUtilizator);
 
     Optional<Utilizator> cautaDupaEmail(AdresaEmail email);
 

@@ -1,21 +1,34 @@
 package ro.caresync.domain;
 
-import java.util.UUID;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 
+@Entity
+@Table(name = "pacienti")
+@PrimaryKeyJoinColumn(name = "id_utilizator")
 public class Pacient extends Utilizator {
 
+    @NotBlank
+    @Column(name = "telefon", nullable = false)
     private String telefon;
 
+    protected Pacient() {
+    }
+
     public Pacient(
-            UUID id,
+            Long idUtilizator,
             String nume,
             String prenume,
             AdresaEmail email,
             String hashParola,
             String telefon
     ) {
-        super(id, nume, prenume, email, hashParola);
-        this.telefon = textObligatoriu(telefon, "Telefonul");
+        super(idUtilizator, nume, prenume, email, hashParola);
+
+        this.telefon = textObligatoriu(
+                telefon,
+                "Telefonul"
+        );
     }
 
     public String getTelefon() {
@@ -23,6 +36,9 @@ public class Pacient extends Utilizator {
     }
 
     public void actualizeazaTelefon(String telefon) {
-        this.telefon = textObligatoriu(telefon, "Telefonul");
+        this.telefon = textObligatoriu(
+                telefon,
+                "Telefonul"
+        );
     }
 }

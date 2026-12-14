@@ -1,16 +1,22 @@
 package ro.caresync.domain;
 
-import java.util.UUID;
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "administratori")
+@PrimaryKeyJoinColumn(name = "id_utilizator")
 public class Administrator extends Utilizator {
 
+    protected Administrator() {
+    }
+
     public Administrator(
-            UUID id,
+            Long idUtilizator,
             String nume,
             String prenume,
             AdresaEmail email,
             String hashParola
     ) {
-        super(id, nume, prenume, email, hashParola);
+        super(idUtilizator, nume, prenume, email, hashParola);
     }
 }

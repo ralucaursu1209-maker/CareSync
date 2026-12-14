@@ -7,7 +7,6 @@ import ro.caresync.domain.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Currency;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -15,10 +14,11 @@ class TestProgramareDomainService {
 
     private IProgramareEntityRepository repository;
     private IProgramareDomainService service;
+    private GeneratorId generatorId;
 
-    private UUID pacientId;
-    private UUID medicId;
-    private UUID cabinetId;
+    private Long idPacient;
+    private Long idMedic;
+    private Long idCabinet;
     private ServiciuMedical serviciu;
 
     private final LocalDateTime acum =
@@ -26,6 +26,8 @@ class TestProgramareDomainService {
 
     @BeforeEach
     void pregateste() {
+        generatorId = new GeneratorId();
+
         repository = new ProgramareEntityRepositoryImpl();
 
         IDisponibilitateRepository disponibilitate =
@@ -34,15 +36,15 @@ class TestProgramareDomainService {
         service = new ProgramareDomainServiceImpl(
                 repository,
                 disponibilitate,
-                new ProgramareEntityFactoryImpl()
+                new ProgramareEntityFactoryImpl(generatorId)
         );
 
-        pacientId = UUID.randomUUID();
-        medicId = UUID.randomUUID();
-        cabinetId = UUID.randomUUID();
+        idPacient = generatorId.urmatorulId();
+        idMedic = generatorId.urmatorulId();
+        idCabinet = generatorId.urmatorulId();
 
         serviciu = new ServiciuMedical(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Consultație",
                 30,
                 new SumaMonetara(
@@ -53,9 +55,9 @@ class TestProgramareDomainService {
 
         disponibilitate.salveazaProgramLucru(
                 new ProgramLucruMedic(
-                        UUID.randomUUID(),
-                        medicId,
-                        cabinetId,
+                        generatorId.urmatorulId(),
+                        idMedic,
+                        idCabinet,
                         new IntervalOrar(
                                 acum.withHour(9),
                                 acum.withHour(17)
@@ -67,36 +69,53 @@ class TestProgramareDomainService {
     @Test
     void creeazaProgramareValida() {
         Programare programare = service.creeazaProgramare(
-                pacientId,
-                medicId,
-                cabinetId,
+                idPacient,
+                idMedic,
+                idCabinet,
                 serviciu,
                 acum.withHour(10),
                 acum
         );
 
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
+
         assertEquals(
                 acum.withHour(10).plusMinutes(30),
                 programare.getInterval().sfarsit()
         );
-        assertEquals(serviciu.getTarif(), programare.getTarifRezervat());
-        assertTrue(repository.cautaDupaId(programare.getId()).isPresent());
+
+        assertEquals(
+                serviciu.getTarif(),
+                programare.getTarifRezervat()
+        );
+
+        assertTrue(
+                repository.cautaDupaId(
+                        programare.getIdProgramare()
+                ).isPresent()
+        );
     }
 
     @Test
     void respingeProgramareSuprapusa() {
         service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         assertThrows(
                 IllegalStateException.class,
                 () -> service.creeazaProgramare(
-                        UUID.randomUUID(),
-                        medicId,
-                        cabinetId,
+                        generatorId.urmatorulId(),
+                        idMedic,
+                        idCabinet,
                         serviciu,
                         acum.withHour(10).plusMinutes(15),
                         acum
@@ -109,15 +128,19 @@ class TestProgramareDomainService {
     @Test
     void permiteProgramariConsecutive() {
         service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         assertDoesNotThrow(
                 () -> service.creeazaProgramare(
-                        pacientId,
-                        medicId,
-                        cabinetId,
+                        idPacient,
+                        idMedic,
+                        idCabinet,
                         serviciu,
                         acum.withHour(10).plusMinutes(30),
                         acum
@@ -132,9 +155,9 @@ class TestProgramareDomainService {
         assertThrows(
                 IllegalStateException.class,
                 () -> service.creeazaProgramare(
-                        pacientId,
-                        medicId,
-                        cabinetId,
+                        idPacient,
+                        idMedic,
+                        idCabinet,
                         serviciu,
                         acum.withHour(18),
                         acum
@@ -143,31 +166,47 @@ class TestProgramareDomainService {
 
         assertTrue(repository.toate().isEmpty());
     }
+
     @Test
     void anulareaElibereazaIntervalul() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
-        service.anuleazaProgramare(programare.getId(), acum);
+        service.anuleazaProgramare(
+                programare.getIdProgramare(),
+                acum
+        );
 
         assertEquals(
                 StatusProgramare.ANULATA,
                 programare.getStatus()
         );
 
-        assertTrue(service.esteDisponibil(
-                pacientId, medicId, cabinetId,
-                programare.getInterval()
-        ));
+        assertTrue(
+                service.esteDisponibil(
+                        idPacient,
+                        idMedic,
+                        idCabinet,
+                        programare.getInterval()
+                )
+        );
     }
 
     @Test
     void reprogramareaActualizeazaIntervalul() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         IntervalOrar intervalInitial = programare.getInterval();
@@ -179,32 +218,50 @@ class TestProgramareDomainService {
         );
 
         service.reprogrameazaProgramare(
-                programare.getId(), intervalNou, acum
+                programare.getIdProgramare(),
+                intervalNou,
+                acum
         );
 
         assertEquals(intervalNou, programare.getInterval());
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
 
         // Partea eliberată a intervalului inițial este disponibilă.
-        assertTrue(service.esteDisponibil(
-                pacientId, medicId, cabinetId,
-                new IntervalOrar(
-                        intervalInitial.inceput(),
-                        intervalNou.inceput()
+        assertTrue(
+                service.esteDisponibil(
+                        idPacient,
+                        idMedic,
+                        idCabinet,
+                        new IntervalOrar(
+                                intervalInitial.inceput(),
+                                intervalNou.inceput()
+                        )
                 )
-        ));
+        );
     }
 
     @Test
     void reprogramareaEsuataPastreazaIntervalulInitial() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         service.creeazaProgramare(
-                UUID.randomUUID(), medicId, cabinetId,
-                serviciu, acum.withHour(11), acum
+                generatorId.urmatorulId(),
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(11),
+                acum
         );
 
         IntervalOrar intervalInitial = programare.getInterval();
@@ -217,40 +274,58 @@ class TestProgramareDomainService {
         assertThrows(
                 IllegalStateException.class,
                 () -> service.reprogrameazaProgramare(
-                        programare.getId(), intervalOcupat, acum
+                        programare.getIdProgramare(),
+                        intervalOcupat,
+                        acum
                 )
         );
 
         assertEquals(intervalInitial, programare.getInterval());
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
     }
 
     @Test
     void respingeAnulareaDupaIncepere() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         assertThrows(
                 IllegalStateException.class,
                 () -> service.anuleazaProgramare(
-                        programare.getId(),
+                        programare.getIdProgramare(),
                         acum.withHour(10)
                 )
         );
 
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
     }
+
     @Test
     void schimbareaServiciuluiActualizeazaDurataSiTariful() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         ServiciuMedical serviciuNou = new ServiciuMedical(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Consultație extinsă",
                 60,
                 new SumaMonetara(
@@ -260,27 +335,51 @@ class TestProgramareDomainService {
         );
 
         service.reprogrameazaProgramare(
-                programare.getId(),
-                medicId,
-                cabinetId,
+                programare.getIdProgramare(),
+                idMedic,
+                idCabinet,
                 serviciuNou,
                 acum.withHour(11),
                 acum
         );
 
-        assertEquals(serviciuNou.getId(), programare.getServiciuMedicalId());
-        assertEquals(acum.withHour(11), programare.getInterval().inceput());
-        assertEquals(acum.withHour(12), programare.getInterval().sfarsit());
-        assertEquals(serviciuNou.getTarif(), programare.getTarifRezervat());
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertEquals(
+                serviciuNou.getIdServiciuMedical(),
+                programare.getIdServiciuMedical()
+        );
+
+        assertEquals(
+                acum.withHour(11),
+                programare.getInterval().inceput()
+        );
+
+        assertEquals(
+                acum.withHour(12),
+                programare.getInterval().sfarsit()
+        );
+
+        assertEquals(
+                serviciuNou.getTarif(),
+                programare.getTarifRezervat()
+        );
+
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
+
         assertEquals(1, repository.toate().size());
     }
 
     @Test
     void acelasiServiciuPastreazaDurataSiTarifulRezervate() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         SumaMonetara tarifInitial = programare.getTarifRezervat();
@@ -296,9 +395,9 @@ class TestProgramareDomainService {
         );
 
         service.reprogrameazaProgramare(
-                programare.getId(),
-                medicId,
-                cabinetId,
+                programare.getIdProgramare(),
+                idMedic,
+                idCabinet,
                 serviciu,
                 acum.withHour(11),
                 acum
@@ -308,27 +407,41 @@ class TestProgramareDomainService {
                 acum.withHour(11).plusMinutes(30),
                 programare.getInterval().sfarsit()
         );
-        assertEquals(tarifInitial, programare.getTarifRezervat());
+
+        assertEquals(
+                tarifInitial,
+                programare.getTarifRezervat()
+        );
     }
 
     @Test
     void reprogramareaCompletaEsuataPastreazaToateDatele() {
         Programare programare = service.creeazaProgramare(
-                pacientId, medicId, cabinetId,
-                serviciu, acum.withHour(10), acum
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(10),
+                acum
         );
 
         service.creeazaProgramare(
-                UUID.randomUUID(), medicId, cabinetId,
-                serviciu, acum.withHour(11), acum
+                generatorId.urmatorulId(),
+                idMedic,
+                idCabinet,
+                serviciu,
+                acum.withHour(11),
+                acum
         );
 
         IntervalOrar intervalInitial = programare.getInterval();
         SumaMonetara tarifInitial = programare.getTarifRezervat();
-        UUID serviciuInitialId = programare.getServiciuMedicalId();
+
+        Long idServiciuInitial =
+                programare.getIdServiciuMedical();
 
         ServiciuMedical serviciuNou = new ServiciuMedical(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Consultație extinsă",
                 60,
                 new SumaMonetara(
@@ -340,22 +453,46 @@ class TestProgramareDomainService {
         assertThrows(
                 IllegalStateException.class,
                 () -> service.reprogrameazaProgramare(
-                        programare.getId(),
-                        medicId,
-                        cabinetId,
+                        programare.getIdProgramare(),
+                        idMedic,
+                        idCabinet,
                         serviciuNou,
                         acum.withHour(11),
                         acum
                 )
         );
 
-        assertEquals(intervalInitial, programare.getInterval());
-        assertEquals(tarifInitial, programare.getTarifRezervat());
-        assertEquals(serviciuInitialId, programare.getServiciuMedicalId());
-        assertEquals(medicId, programare.getMedicId());
-        assertEquals(cabinetId, programare.getCabinetId());
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertEquals(
+                intervalInitial,
+                programare.getInterval()
+        );
+
+        assertEquals(
+                tarifInitial,
+                programare.getTarifRezervat()
+        );
+
+        assertEquals(
+                idServiciuInitial,
+                programare.getIdServiciuMedical()
+        );
+
+        assertEquals(
+                idMedic,
+                programare.getIdMedic()
+        );
+
+        assertEquals(
+                idCabinet,
+                programare.getIdCabinet()
+        );
+
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
     }
+
     @Test
     void reprogramareaSchimbaMediculSiCabinetul() {
         IProgramareEntityRepository rezervari =
@@ -368,17 +505,17 @@ class TestProgramareDomainService {
                 new ProgramareDomainServiceImpl(
                         rezervari,
                         disponibilitate,
-                        new ProgramareEntityFactoryImpl()
+                        new ProgramareEntityFactoryImpl(generatorId)
                 );
 
-        UUID medicNouId = UUID.randomUUID();
-        UUID cabinetNouId = UUID.randomUUID();
+        Long idMedicNou = generatorId.urmatorulId();
+        Long idCabinetNou = generatorId.urmatorulId();
 
         disponibilitate.salveazaProgramLucru(
                 new ProgramLucruMedic(
-                        UUID.randomUUID(),
-                        medicId,
-                        cabinetId,
+                        generatorId.urmatorulId(),
+                        idMedic,
+                        idCabinet,
                         new IntervalOrar(
                                 acum.withHour(9),
                                 acum.withHour(17)
@@ -388,9 +525,9 @@ class TestProgramareDomainService {
 
         disponibilitate.salveazaProgramLucru(
                 new ProgramLucruMedic(
-                        UUID.randomUUID(),
-                        medicNouId,
-                        cabinetNouId,
+                        generatorId.urmatorulId(),
+                        idMedicNou,
+                        idCabinetNou,
                         new IntervalOrar(
                                 acum.withHour(9),
                                 acum.withHour(17)
@@ -399,51 +536,79 @@ class TestProgramareDomainService {
         );
 
         Programare programare = domeniu.creeazaProgramare(
-                pacientId,
-                medicId,
-                cabinetId,
+                idPacient,
+                idMedic,
+                idCabinet,
                 serviciu,
                 acum.withHour(10),
                 acum
         );
 
-        UUID idInitial = programare.getId();
+        Long idInitial = programare.getIdProgramare();
+
         IntervalOrar intervalInitial = programare.getInterval();
 
         domeniu.reprogrameazaProgramare(
-                programare.getId(),
-                medicNouId,
-                cabinetNouId,
+                programare.getIdProgramare(),
+                idMedicNou,
+                idCabinetNou,
                 serviciu,
                 acum.withHour(11),
                 acum
         );
 
-        assertEquals(idInitial, programare.getId());
-        assertEquals(pacientId, programare.getPacientId());
-        assertEquals(medicNouId, programare.getMedicId());
-        assertEquals(cabinetNouId, programare.getCabinetId());
-        assertEquals(acum.withHour(11), programare.getInterval().inceput());
-
-        assertTrue(domeniu.esteDisponibil(
-                pacientId,
-                medicId,
-                cabinetId,
-                intervalInitial
-        ));
-
-        assertFalse(domeniu.esteDisponibil(
-                pacientId,
-                medicNouId,
-                cabinetNouId,
-                programare.getInterval()
-        ));
-
-        assertTrue(rezervari.cautaDupaMedic(medicId).isEmpty());
         assertEquals(
-                1, rezervari.cautaDupaMedic(medicNouId).size()
+                idInitial,
+                programare.getIdProgramare()
         );
+
+        assertEquals(
+                idPacient,
+                programare.getIdPacient()
+        );
+
+        assertEquals(
+                idMedicNou,
+                programare.getIdMedic()
+        );
+
+        assertEquals(
+                idCabinetNou,
+                programare.getIdCabinet()
+        );
+
+        assertEquals(
+                acum.withHour(11),
+                programare.getInterval().inceput()
+        );
+
+        assertTrue(
+                domeniu.esteDisponibil(
+                        idPacient,
+                        idMedic,
+                        idCabinet,
+                        intervalInitial
+                )
+        );
+
+        assertFalse(
+                domeniu.esteDisponibil(
+                        idPacient,
+                        idMedicNou,
+                        idCabinetNou,
+                        programare.getInterval()
+                )
+        );
+
+        assertTrue(
+                rezervari.cautaDupaMedic(idMedic).isEmpty()
+        );
+
+        assertEquals(
+                1,
+                rezervari.cautaDupaMedic(idMedicNou).size()
+        );
+
         assertEquals(1, rezervari.toate().size());
     }
 }
-

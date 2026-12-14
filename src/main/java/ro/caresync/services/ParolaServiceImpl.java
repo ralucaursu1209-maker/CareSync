@@ -94,6 +94,7 @@ public class ParolaServiceImpl implements IParolaService {
                     SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
 
             return fabrica.generateSecret(specificatie).getEncoded();
+
         } catch (GeneralSecurityException exceptie) {
             throw new IllegalStateException(
                     "Hash-ul parolei nu a putut fi calculat.",

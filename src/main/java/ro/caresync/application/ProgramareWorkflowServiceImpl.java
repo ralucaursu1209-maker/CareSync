@@ -1,16 +1,17 @@
 package ro.caresync.application;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ro.caresync.domain.*;
 import ro.caresync.services.*;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
 import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+
 @Service
 public class ProgramareWorkflowServiceImpl
         implements IProgramareWorkflowService {
@@ -22,6 +23,7 @@ public class ProgramareWorkflowServiceImpl
     private final IServiciuMedicalEntityRepository serviciuRepository;
     private final IAutentificareService autentificareService;
 
+    @Autowired
     public ProgramareWorkflowServiceImpl(
             IUtilizatorEntityRepository utilizatorRepository,
             IProgramareEntityRepository programareRepository,
@@ -41,17 +43,18 @@ public class ProgramareWorkflowServiceImpl
     @Override
     public Programare creeazaProgramare(
             String token,
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
-            UUID serviciuMedicalId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
+            Long idServiciuMedical,
             LocalDateTime inceput
     ) {
         Utilizator solicitant = solicitantAutentificat(token);
 
         boolean administrator = solicitant instanceof Administrator;
+
         boolean pacientPropriu = solicitant instanceof Pacient
-                && solicitant.getId().equals(pacientId);
+                && solicitant.getIdUtilizator().equals(idPacient);
 
         if (!administrator && !pacientPropriu) {
             throw new SecurityException(
@@ -59,8 +62,8 @@ public class ProgramareWorkflowServiceImpl
             );
         }
 
-        Utilizator pacient = utilizatorActiv(pacientId);
-        Utilizator medic = utilizatorActiv(medicId);
+        Utilizator pacient = utilizatorActiv(idPacient);
+        Utilizator medic = utilizatorActiv(idMedic);
 
         if (!(pacient instanceof Pacient)) {
             throw new IllegalArgumentException(
@@ -74,13 +77,14 @@ public class ProgramareWorkflowServiceImpl
             );
         }
 
-        verificaCabinet(cabinetId);
-        ServiciuMedical serviciu = serviciuActiv(serviciuMedicalId);
+        verificaCabinet(idCabinet);
+
+        ServiciuMedical serviciu = serviciuActiv(idServiciuMedical);
 
         return programareService.creeazaProgramare(
-                pacientId,
-                medicId,
-                cabinetId,
+                idPacient,
+                idMedic,
+                idCabinet,
                 serviciu,
                 inceput,
                 LocalDateTime.now()
@@ -90,15 +94,15 @@ public class ProgramareWorkflowServiceImpl
     @Override
     public Programare anuleazaProgramare(
             String token,
-            UUID programareId
+            Long idProgramare
     ) {
         Utilizator solicitant = solicitantAutentificat(token);
-        Programare programare = gasesteProgramare(programareId);
+        Programare programare = gasesteProgramare(idProgramare);
 
         verificaDreptModificare(solicitant, programare);
 
         return programareService.anuleazaProgramare(
-                programareId,
+                idProgramare,
                 LocalDateTime.now()
         );
     }
@@ -106,16 +110,21 @@ public class ProgramareWorkflowServiceImpl
     @Override
     public Programare reprogrameazaProgramare(
             String token,
-            UUID programareId,
+            Long idProgramare,
             IntervalOrar intervalNou
     ) {
         Utilizator solicitant = solicitantAutentificat(token);
-        Programare programare = gasesteProgramare(programareId);
+        Programare programare = gasesteProgramare(idProgramare);
 
         verificaDreptModificare(solicitant, programare);
 
-        Utilizator medic = utilizatorActiv(programare.getMedicId());
-        Utilizator pacient = utilizatorActiv(programare.getPacientId());
+        Utilizator medic = utilizatorActiv(
+                programare.getIdMedic()
+        );
+
+        Utilizator pacient = utilizatorActiv(
+                programare.getIdPacient()
+        );
 
         if (!(medic instanceof Medic) || !(pacient instanceof Pacient)) {
             throw new IllegalStateException(
@@ -123,133 +132,32 @@ public class ProgramareWorkflowServiceImpl
             );
         }
 
-        verificaCabinet(programare.getCabinetId());
+        verificaCabinet(programare.getIdCabinet());
 
         return programareService.reprogrameazaProgramare(
-                programareId,
+                idProgramare,
                 intervalNou,
                 LocalDateTime.now()
         );
     }
 
     @Override
-    public List<Programare> vizualizeazaProgramari(String token) {
-        Utilizator utilizator = solicitantAutentificat(token);
-        UUID utilizatorId = utilizator.getId();
-
-        if (utilizator instanceof Administrator) {
-            return programareRepository.toate();
-        }
-
-        if (utilizator instanceof Pacient) {
-            return programareRepository.cautaDupaPacient(utilizatorId);
-        }
-
-        if (utilizator instanceof Medic) {
-            return programareRepository.cautaDupaMedic(utilizatorId);
-        }
-
-        throw new SecurityException("Rol neacceptat.");
-    }
-
-    private Utilizator solicitantAutentificat(String token) {
-        UUID utilizatorId =
-                autentificareService.utilizatorAutentificat(token);
-
-        return utilizatorActiv(utilizatorId);
-    }
-
-    private Utilizator utilizatorActiv(UUID id) {
-        Objects.requireNonNull(
-                id, "ID-ul utilizatorului este obligatoriu."
-        );
-
-        Utilizator utilizator = utilizatorRepository.cautaDupaId(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Utilizatorul nu există."
-                ));
-
-        if (!utilizator.isActiv()) {
-            throw new SecurityException("Contul este dezactivat.");
-        }
-
-        return utilizator;
-    }
-
-    private Programare gasesteProgramare(UUID id) {
-        Objects.requireNonNull(
-                id, "ID-ul programării este obligatoriu."
-        );
-
-        return programareRepository.cautaDupaId(id)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Programarea nu există."
-                ));
-    }
-
-    private void verificaCabinet(UUID cabinetId) {
-        Objects.requireNonNull(
-                cabinetId, "ID-ul cabinetului este obligatoriu."
-        );
-
-        if (cabinetRepository.cautaDupaId(cabinetId).isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Cabinetul nu există."
-            );
-        }
-    }
-
-    private ServiciuMedical serviciuActiv(UUID serviciuId) {
-        Objects.requireNonNull(
-                serviciuId, "ID-ul serviciului este obligatoriu."
-        );
-
-        ServiciuMedical serviciu = serviciuRepository
-                .cautaDupaId(serviciuId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Serviciul medical nu există."
-                ));
-
-        if (!serviciu.isActiv()) {
-            throw new IllegalStateException(
-                    "Serviciul medical este inactiv."
-            );
-        }
-
-        return serviciu;
-    }
-
-    private void verificaDreptModificare(
-            Utilizator solicitant,
-            Programare programare
-    ) {
-        boolean administrator = solicitant instanceof Administrator;
-        boolean pacientPropriu = solicitant instanceof Pacient
-                && solicitant.getId().equals(programare.getPacientId());
-
-        if (!administrator && !pacientPropriu) {
-            throw new SecurityException(
-                    "Nu ai dreptul să modifici această programare."
-            );
-        }
-    }
-    @Override
     public Programare reprogrameazaProgramare(
             String token,
-            UUID programareId,
-            UUID medicNouId,
-            UUID cabinetNouId,
-            UUID serviciuMedicalNouId,
+            Long idProgramare,
+            Long idMedicNou,
+            Long idCabinetNou,
+            Long idServiciuMedicalNou,
             LocalDateTime inceputNou
     ) {
         synchronized (programareService) {
             Utilizator solicitant = solicitantAutentificat(token);
-            Programare programare = gasesteProgramare(programareId);
+            Programare programare = gasesteProgramare(idProgramare);
 
             verificaDreptModificare(solicitant, programare);
 
             Utilizator pacient = utilizatorActiv(
-                    programare.getPacientId()
+                    programare.getIdPacient()
             );
 
             if (!(pacient instanceof Pacient)) {
@@ -258,7 +166,7 @@ public class ProgramareWorkflowServiceImpl
                 );
             }
 
-            Utilizator medic = utilizatorActiv(medicNouId);
+            Utilizator medic = utilizatorActiv(idMedicNou);
 
             if (!(medic instanceof Medic)) {
                 throw new IllegalArgumentException(
@@ -266,21 +174,42 @@ public class ProgramareWorkflowServiceImpl
                 );
             }
 
-            verificaCabinet(cabinetNouId);
+            verificaCabinet(idCabinetNou);
 
             ServiciuMedical serviciuNou =
-                    serviciuActiv(serviciuMedicalNouId);
+                    serviciuActiv(idServiciuMedicalNou);
 
             return programareService.reprogrameazaProgramare(
-                    programareId,
-                    medicNouId,
-                    cabinetNouId,
+                    idProgramare,
+                    idMedicNou,
+                    idCabinetNou,
                     serviciuNou,
                     inceputNou,
                     LocalDateTime.now()
             );
         }
     }
+
+    @Override
+    public List<Programare> vizualizeazaProgramari(String token) {
+        Utilizator utilizator = solicitantAutentificat(token);
+        Long idUtilizator = utilizator.getIdUtilizator();
+
+        if (utilizator instanceof Administrator) {
+            return programareRepository.toate();
+        }
+
+        if (utilizator instanceof Pacient) {
+            return programareRepository.cautaDupaPacient(idUtilizator);
+        }
+
+        if (utilizator instanceof Medic) {
+            return programareRepository.cautaDupaMedic(idUtilizator);
+        }
+
+        throw new SecurityException("Rol neacceptat.");
+    }
+
     @Override
     public List<Medic> mediciDisponibiliPentruSelectie(String token) {
         solicitantAutentificat(token);
@@ -293,7 +222,7 @@ public class ProgramareWorkflowServiceImpl
                 .sorted(
                         Comparator.comparing(Medic::getNume)
                                 .thenComparing(Medic::getPrenume)
-                                .thenComparing(Medic::getId)
+                                .thenComparing(Medic::getIdUtilizator)
                 )
                 .toList();
     }
@@ -306,7 +235,7 @@ public class ProgramareWorkflowServiceImpl
                 .stream()
                 .sorted(
                         Comparator.comparing(Cabinet::getDenumire)
-                                .thenComparing(Cabinet::getId)
+                                .thenComparing(Cabinet::getIdCabinet)
                 )
                 .toList();
     }
@@ -320,7 +249,9 @@ public class ProgramareWorkflowServiceImpl
                 .filter(ServiciuMedical::isActiv)
                 .sorted(
                         Comparator.comparing(ServiciuMedical::getDenumire)
-                                .thenComparing(ServiciuMedical::getId)
+                                .thenComparing(
+                                        ServiciuMedical::getIdServiciuMedical
+                                )
                 )
                 .toList();
     }
@@ -328,18 +259,20 @@ public class ProgramareWorkflowServiceImpl
     @Override
     public List<IntervalOrar> intervaleDisponibile(
             String token,
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
-            UUID serviciuMedicalId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
+            Long idServiciuMedical,
             IntervalOrar perioada
     ) {
         synchronized (programareService) {
             Utilizator solicitant = solicitantAutentificat(token);
 
-            boolean administrator = solicitant instanceof Administrator;
+            boolean administrator =
+                    solicitant instanceof Administrator;
+
             boolean pacientPropriu = solicitant instanceof Pacient
-                    && solicitant.getId().equals(pacientId);
+                    && solicitant.getIdUtilizator().equals(idPacient);
 
             if (!administrator && !pacientPropriu) {
                 throw new SecurityException(
@@ -347,8 +280,8 @@ public class ProgramareWorkflowServiceImpl
                 );
             }
 
-            Utilizator pacient = utilizatorActiv(pacientId);
-            Utilizator medic = utilizatorActiv(medicId);
+            Utilizator pacient = utilizatorActiv(idPacient);
+            Utilizator medic = utilizatorActiv(idMedic);
 
             if (!(pacient instanceof Pacient)) {
                 throw new IllegalArgumentException(
@@ -362,15 +295,19 @@ public class ProgramareWorkflowServiceImpl
                 );
             }
 
-            verificaCabinet(cabinetId);
-            ServiciuMedical serviciu = serviciuActiv(serviciuMedicalId);
+            verificaCabinet(idCabinet);
+
+            ServiciuMedical serviciu =
+                    serviciuActiv(idServiciuMedical);
 
             Objects.requireNonNull(
-                    perioada, "Perioada de căutare este obligatorie."
+                    perioada,
+                    "Perioada de căutare este obligatorie."
             );
 
             if (Duration.between(
-                    perioada.inceput(), perioada.sfarsit()
+                    perioada.inceput(),
+                    perioada.sfarsit()
             ).compareTo(Duration.ofDays(31)) > 0) {
                 throw new IllegalArgumentException(
                         "Caută intervale pentru cel mult 31 de zile."
@@ -398,13 +335,107 @@ public class ProgramareWorkflowServiceImpl
                 );
 
                 if (programareService.esteDisponibil(
-                        pacientId, medicId, cabinetId, candidat
+                        idPacient,
+                        idMedic,
+                        idCabinet,
+                        candidat
                 )) {
                     rezultat.add(candidat);
                 }
             }
 
             return List.copyOf(rezultat);
+        }
+    }
+
+    private Utilizator solicitantAutentificat(String token) {
+        Long idUtilizator =
+                autentificareService.utilizatorAutentificat(token);
+
+        return utilizatorActiv(idUtilizator);
+    }
+
+    private Utilizator utilizatorActiv(Long idUtilizator) {
+        Objects.requireNonNull(
+                idUtilizator,
+                "ID-ul utilizatorului este obligatoriu."
+        );
+
+        Utilizator utilizator = utilizatorRepository
+                .cautaDupaId(idUtilizator)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Utilizatorul nu există."
+                ));
+
+        if (!utilizator.isActiv()) {
+            throw new SecurityException(
+                    "Contul este dezactivat."
+            );
+        }
+
+        return utilizator;
+    }
+
+    private Programare gasesteProgramare(Long idProgramare) {
+        Objects.requireNonNull(
+                idProgramare,
+                "ID-ul programării este obligatoriu."
+        );
+
+        return programareRepository.cautaDupaId(idProgramare)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Programarea nu există."
+                ));
+    }
+
+    private void verificaCabinet(Long idCabinet) {
+        Objects.requireNonNull(
+                idCabinet,
+                "ID-ul cabinetului este obligatoriu."
+        );
+
+        if (cabinetRepository.cautaDupaId(idCabinet).isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Cabinetul nu există."
+            );
+        }
+    }
+
+    private ServiciuMedical serviciuActiv(Long idServiciuMedical) {
+        Objects.requireNonNull(
+                idServiciuMedical,
+                "ID-ul serviciului este obligatoriu."
+        );
+
+        ServiciuMedical serviciu = serviciuRepository
+                .cautaDupaId(idServiciuMedical)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Serviciul medical nu există."
+                ));
+
+        if (!serviciu.isActiv()) {
+            throw new IllegalStateException(
+                    "Serviciul medical este inactiv."
+            );
+        }
+
+        return serviciu;
+    }
+
+    private void verificaDreptModificare(
+            Utilizator solicitant,
+            Programare programare
+    ) {
+        boolean administrator = solicitant instanceof Administrator;
+
+        boolean pacientPropriu = solicitant instanceof Pacient
+                && solicitant.getIdUtilizator()
+                .equals(programare.getIdPacient());
+
+        if (!administrator && !pacientPropriu) {
+            throw new SecurityException(
+                    "Nu ai dreptul să modifici această programare."
+            );
         }
     }
 }

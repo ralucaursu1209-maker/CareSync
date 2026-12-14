@@ -4,15 +4,14 @@ import ro.caresync.domain.Consultatie;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 public interface IConsultatieEntityRepository {
 
     Consultatie salveaza(Consultatie consultatie);
 
-    Optional<Consultatie> cautaDupaId(UUID id);
+    Optional<Consultatie> cautaDupaId(Long idConsultatie);
 
-    Optional<Consultatie> cautaDupaProgramare(UUID programareId);
+    Optional<Consultatie> cautaDupaProgramare(Long idProgramare);
 
     List<Consultatie> toate();
 }

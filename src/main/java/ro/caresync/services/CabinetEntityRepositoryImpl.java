@@ -8,32 +8,33 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class CabinetEntityRepositoryImpl
         implements ICabinetEntityRepository {
 
-    private final Map<UUID, Cabinet> cabinete =
+    private final Map<Long, Cabinet> cabinete =
             new LinkedHashMap<>();
 
     @Override
     public synchronized Cabinet salveaza(Cabinet cabinet) {
         Objects.requireNonNull(
-                cabinet, "Cabinetul este obligatoriu."
+                cabinet,
+                "Cabinetul este obligatoriu."
         );
 
-        cabinete.put(cabinet.getId(), cabinet);
+        cabinete.put(cabinet.getIdCabinet(), cabinet);
         return cabinet;
     }
 
     @Override
-    public synchronized Optional<Cabinet> cautaDupaId(UUID id) {
+    public synchronized Optional<Cabinet> cautaDupaId(Long idCabinet) {
         Objects.requireNonNull(
-                id, "ID-ul cabinetului este obligatoriu."
+                idCabinet,
+                "ID-ul cabinetului este obligatoriu."
         );
 
-        return Optional.ofNullable(cabinete.get(id));
+        return Optional.ofNullable(cabinete.get(idCabinet));
     }
 
     @Override

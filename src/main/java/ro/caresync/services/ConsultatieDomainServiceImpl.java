@@ -1,6 +1,9 @@
 package ro.caresync.services;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import ro.caresync.domain.Consultatie;
 import ro.caresync.domain.Programare;
 import ro.caresync.domain.StatusProgramare;
@@ -10,55 +13,65 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class ConsultatieDomainServiceImpl
         implements IConsultatieDomainService {
 
     private final IConsultatieEntityRepository consultatieRepository;
     private final IProgramareEntityRepository programareRepository;
     private final IProgramareDomainService programareService;
+    private final GeneratorId generatorId;
 
+    @Autowired
     public ConsultatieDomainServiceImpl(
             IConsultatieEntityRepository consultatieRepository,
             IProgramareEntityRepository programareRepository,
-            IProgramareDomainService programareService
+            IProgramareDomainService programareService,
+            GeneratorId generatorId
     ) {
         this.consultatieRepository = consultatieRepository;
         this.programareRepository = programareRepository;
         this.programareService = programareService;
+        this.generatorId = generatorId;
     }
 
     @Override
     public Consultatie inregistreazaConsultatie(
-            UUID programareId,
-            UUID medicId,
+            Long idProgramare,
+            Long idMedic,
             LocalDateTime acum,
             String diagnostic,
             String tratament
     ) {
         Objects.requireNonNull(
-                programareId, "Programarea este obligatorie."
+                idProgramare,
+                "ID-ul programării este obligatoriu."
         );
+
         Objects.requireNonNull(
-                medicId, "Medicul este obligatoriu."
+                idMedic,
+                "ID-ul medicului este obligatoriu."
         );
+
         Objects.requireNonNull(
-                acum, "Momentul curent este obligatoriu."
+                acum,
+                "Momentul curent este obligatoriu."
         );
 
         synchronized (programareService) {
+
             Programare programare = programareRepository
-                    .cautaDupaId(programareId)
+                    .cautaDupaId(idProgramare)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Programarea nu există."
                     ));
 
-            if (!medicId.equals(programare.getMedicId())) {
+            if (!programare.getIdMedic().equals(idMedic)) {
                 throw new IllegalStateException(
-                        "Medicul nu este atribuit acestei programări."
+                        "Programarea nu aparține medicului."
                 );
             }
 
@@ -70,55 +83,68 @@ public class ConsultatieDomainServiceImpl
 
             if (acum.isBefore(programare.getInterval().inceput())) {
                 throw new IllegalStateException(
-                        "Consultația nu poate fi înregistrată înainte "
-                                + "de începerea programării."
+                        "Consultația nu poate fi înregistrată înainte de începerea programării."
                 );
             }
 
             if (consultatieRepository
-                    .cautaDupaProgramare(programareId).isPresent()) {
+                    .cautaDupaProgramare(idProgramare)
+                    .isPresent()) {
+
                 throw new IllegalStateException(
-                        "Programarea are deja o consultație."
+                        "Există deja o consultație pentru această programare."
                 );
             }
 
             Consultatie consultatie = new Consultatie(
-                    UUID.randomUUID(),
-                    programareId,
+                    generatorId.urmatorulId(),
+                    idProgramare,
                     acum,
                     diagnostic,
                     tratament
             );
 
-            consultatieRepository.salveaza(consultatie);
+            Consultatie consultatieSalvata =
+                    consultatieRepository.salveaza(consultatie);
+
             programare.finalizeaza();
+
             programareRepository.salveaza(programare);
 
-            return consultatie;
+            return consultatieSalvata;
         }
     }
 
     @Override
-    public List<Consultatie> istoricPacient(UUID pacientId) {
+    @Transactional(readOnly = true)
+    public List<Consultatie> istoricPacient(Long idPacient) {
+
         Objects.requireNonNull(
-                pacientId, "Pacientul este obligatoriu."
+                idPacient,
+                "ID-ul pacientului este obligatoriu."
         );
 
         synchronized (programareService) {
-            Set<UUID> programariPacient = programareRepository
-                    .cautaDupaPacient(pacientId)
+
+            Set<Long> idProgramari = programareRepository
+                    .cautaDupaPacient(idPacient)
                     .stream()
-                    .map(Programare::getId)
+                    .map(Programare::getIdProgramare)
                     .collect(Collectors.toSet());
 
-            return consultatieRepository.toate()
+            return consultatieRepository
+                    .toate()
                     .stream()
-                    .filter(c -> programariPacient.contains(
-                            c.getProgramareId()
+                    .filter(c -> idProgramari.contains(
+                            c.getIdProgramare()
                     ))
-                    .sorted(Comparator
-                            .comparing(Consultatie::getDataConsultatiei)
-                            .thenComparing(Consultatie::getId))
+                    .sorted(
+                            Comparator.comparing(
+                                    Consultatie::getDataConsultatiei
+                            ).thenComparing(
+                                    Consultatie::getIdConsultatie
+                            )
+                    )
                     .toList();
         }
     }

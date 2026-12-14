@@ -7,14 +7,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Repository
 public class ProgramareEntityRepositoryImpl
         implements IProgramareEntityRepository {
 
-    private final Map<UUID, Programare> programari =
+    private final Map<Long, Programare> programari =
             new ConcurrentHashMap<>();
 
     @Override
@@ -23,14 +22,17 @@ public class ProgramareEntityRepositoryImpl
                 programare, "Programarea este obligatorie."
         );
 
-        programari.put(programare.getId(), programare);
+        programari.put(programare.getIdProgramare(), programare);
         return programare;
     }
 
     @Override
-    public Optional<Programare> cautaDupaId(UUID id) {
-        Objects.requireNonNull(id, "ID-ul este obligatoriu.");
-        return Optional.ofNullable(programari.get(id));
+    public Optional<Programare> cautaDupaId(Long idProgramare) {
+        Objects.requireNonNull(
+                idProgramare, "ID-ul este obligatoriu."
+        );
+
+        return Optional.ofNullable(programari.get(idProgramare));
     }
 
     @Override
@@ -39,24 +41,24 @@ public class ProgramareEntityRepositoryImpl
     }
 
     @Override
-    public List<Programare> cautaDupaPacient(UUID pacientId) {
+    public List<Programare> cautaDupaPacient(Long idPacient) {
         Objects.requireNonNull(
-                pacientId, "Pacientul este obligatoriu."
+                idPacient, "Pacientul este obligatoriu."
         );
 
         return programari.values().stream()
-                .filter(p -> p.getPacientId().equals(pacientId))
+                .filter(p -> p.getIdPacient().equals(idPacient))
                 .toList();
     }
 
     @Override
-    public List<Programare> cautaDupaMedic(UUID medicId) {
+    public List<Programare> cautaDupaMedic(Long idMedic) {
         Objects.requireNonNull(
-                medicId, "Medicul este obligatoriu."
+                idMedic, "Medicul este obligatoriu."
         );
 
         return programari.values().stream()
-                .filter(p -> p.getMedicId().equals(medicId))
+                .filter(p -> p.getIdMedic().equals(idMedic))
                 .toList();
     }
 }

@@ -7,17 +7,22 @@ import ro.caresync.domain.ServiciuMedical;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
 
 @Component
 public class ProgramareEntityFactoryImpl
         implements IProgramareEntityFactory {
 
+    private final GeneratorId generatorId;
+
+    public ProgramareEntityFactoryImpl(GeneratorId generatorId) {
+        this.generatorId = generatorId;
+    }
+
     @Override
     public Programare creeaza(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             ServiciuMedical serviciu,
             LocalDateTime inceput,
             LocalDateTime acum
@@ -25,6 +30,7 @@ public class ProgramareEntityFactoryImpl
         Objects.requireNonNull(
                 serviciu, "Serviciul medical este obligatoriu."
         );
+
         Objects.requireNonNull(
                 inceput, "Începutul este obligatoriu."
         );
@@ -41,11 +47,11 @@ public class ProgramareEntityFactoryImpl
         IntervalOrar interval = new IntervalOrar(inceput, sfarsit);
 
         return new Programare(
-                UUID.randomUUID(),
-                pacientId,
-                medicId,
-                cabinetId,
-                serviciu.getId(),
+                generatorId.urmatorulId(),
+                idPacient,
+                idMedic,
+                idCabinet,
+                serviciu.getIdServiciuMedical(),
                 interval,
                 serviciu.getTarif(),
                 acum

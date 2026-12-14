@@ -1,48 +1,147 @@
 package ro.caresync.domain;
 
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
-import java.util.UUID;
-
+import ro.caresync.persistence.ProgramareEntityListener;
+@Entity
+@Table(name = "programari")
+@EntityListeners(ProgramareEntityListener.class)
 public class Programare {
+    @Id
+    @Column(name = "id_programare")
+    private Long idProgramare;
 
-    private final UUID id;
-    private final UUID pacientId;
-    private UUID medicId;
-    private UUID cabinetId;
-    private UUID serviciuMedicalId;
+    @NotNull
+    @Column(name = "id_pacient", nullable = false)
+    private Long idPacient;
+
+    @NotNull
+    @Column(name = "id_medic", nullable = false)
+    private Long idMedic;
+
+    @NotNull
+    @Column(name = "id_cabinet", nullable = false)
+    private Long idCabinet;
+
+    @NotNull
+    @Column(name = "id_serviciu_medical", nullable = false)
+    private Long idServiciuMedical;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_pacient",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Pacient pacient;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_medic",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Medic medic;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_cabinet",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Cabinet cabinet;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_serviciu_medical",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private ServiciuMedical serviciuMedical;
+
+    @NotNull
+    @Embedded
     private IntervalOrar interval;
+
+    @NotNull
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(
+                    name = "valoare",
+                    column = @Column(
+                            name = "tarif_rezervat",
+                            nullable = false
+                    )
+            ),
+            @AttributeOverride(
+                    name = "moneda",
+                    column = @Column(
+                            name = "moneda_tarif",
+                            nullable = false,
+                            length = 3
+                    )
+            )
+    })
     private SumaMonetara tarifRezervat;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
     private StatusProgramare status;
 
+    protected Programare() {
+    }
+
     public Programare(
-            UUID id,
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
-            UUID serviciuMedicalId,
+            Long idProgramare,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
+            Long idServiciuMedical,
             IntervalOrar interval,
             SumaMonetara tarifRezervat,
             LocalDateTime acum
     ) {
-        this.id = Objects.requireNonNull(id, "ID-ul este obligatoriu.");
-        this.pacientId = Objects.requireNonNull(
-                pacientId, "Pacientul este obligatoriu."
+        this.idProgramare = Objects.requireNonNull(
+                idProgramare,
+                "ID-ul programării este obligatoriu."
         );
-        this.medicId = Objects.requireNonNull(
-                medicId, "Medicul este obligatoriu."
+
+        this.idPacient = Objects.requireNonNull(
+                idPacient,
+                "Pacientul este obligatoriu."
         );
-        this.cabinetId = Objects.requireNonNull(
-                cabinetId, "Cabinetul este obligatoriu."
+
+        this.idMedic = Objects.requireNonNull(
+                idMedic,
+                "Medicul este obligatoriu."
         );
-        this.serviciuMedicalId = Objects.requireNonNull(
-                serviciuMedicalId, "Serviciul medical este obligatoriu."
+
+        this.idCabinet = Objects.requireNonNull(
+                idCabinet,
+                "Cabinetul este obligatoriu."
         );
+
+        this.idServiciuMedical = Objects.requireNonNull(
+                idServiciuMedical,
+                "Serviciul medical este obligatoriu."
+        );
+
         this.tarifRezervat = Objects.requireNonNull(
-                tarifRezervat, "Tariful rezervat este obligatoriu."
+                tarifRezervat,
+                "Tariful rezervat este obligatoriu."
         );
 
         verificaIntervalViitor(interval, acum);
+
         this.interval = interval;
         this.status = StatusProgramare.ACTIVA;
     }
@@ -57,7 +156,11 @@ public class Programare {
             LocalDateTime acum
     ) {
         verificaActiva();
-        Objects.requireNonNull(acum, "Momentul curent este obligatoriu.");
+
+        Objects.requireNonNull(
+                acum,
+                "Momentul curent este obligatoriu."
+        );
 
         if (!interval.inceput().isAfter(acum)) {
             throw new IllegalStateException(
@@ -67,29 +170,38 @@ public class Programare {
 
         verificaIntervalViitor(intervalNou, acum);
 
-        if (!java.time.Duration.between(
-                interval.inceput(), interval.sfarsit()
-        ).equals(java.time.Duration.between(
-                intervalNou.inceput(), intervalNou.sfarsit()
-        ))) {
+        Duration durataRezervata = Duration.between(
+                interval.inceput(),
+                interval.sfarsit()
+        );
+
+        Duration durataNoua = Duration.between(
+                intervalNou.inceput(),
+                intervalNou.sfarsit()
+        );
+
+        if (!durataRezervata.equals(durataNoua)) {
             throw new IllegalArgumentException(
                     "Reprogramarea trebuie să păstreze durata rezervată."
             );
         }
 
-        interval = intervalNou;
+        this.interval = intervalNou;
     }
 
     public void reprogrameaza(
-            UUID medicNouId,
-            UUID cabinetNouId,
+            Long idMedicNou,
+            Long idCabinetNou,
             ServiciuMedical serviciuNou,
             LocalDateTime inceputNou,
             LocalDateTime acum
     ) {
         verificaActiva();
 
-        Objects.requireNonNull(acum, "Momentul curent este obligatoriu.");
+        Objects.requireNonNull(
+                acum,
+                "Momentul curent este obligatoriu."
+        );
 
         if (!interval.inceput().isAfter(acum)) {
             throw new IllegalStateException(
@@ -98,16 +210,23 @@ public class Programare {
         }
 
         Objects.requireNonNull(
-                medicNouId, "Medicul este obligatoriu."
+                idMedicNou,
+                "Medicul este obligatoriu."
         );
+
         Objects.requireNonNull(
-                cabinetNouId, "Cabinetul este obligatoriu."
+                idCabinetNou,
+                "Cabinetul este obligatoriu."
         );
+
         Objects.requireNonNull(
-                serviciuNou, "Serviciul medical este obligatoriu."
+                serviciuNou,
+                "Serviciul medical este obligatoriu."
         );
+
         Objects.requireNonNull(
-                inceputNou, "Începutul este obligatoriu."
+                inceputNou,
+                "Începutul este obligatoriu."
         );
 
         if (!serviciuNou.isActiv()) {
@@ -117,7 +236,9 @@ public class Programare {
         }
 
         boolean schimbaServiciul =
-                !serviciuMedicalId.equals(serviciuNou.getId());
+                !idServiciuMedical.equals(
+                        serviciuNou.getIdServiciuMedical()
+                );
 
         IntervalOrar intervalNou;
         SumaMonetara tarifNou;
@@ -125,27 +246,33 @@ public class Programare {
         if (schimbaServiciul) {
             intervalNou = new IntervalOrar(
                     inceputNou,
-                    inceputNou.plusMinutes(serviciuNou.getDurataMinute())
+                    inceputNou.plusMinutes(
+                            serviciuNou.getDurataMinute()
+                    )
             );
+
             tarifNou = serviciuNou.getTarif();
+
         } else {
-            java.time.Duration durataRezervata =
-                    java.time.Duration.between(
-                            interval.inceput(), interval.sfarsit()
-                    );
+            Duration durataRezervata = Duration.between(
+                    interval.inceput(),
+                    interval.sfarsit()
+            );
 
             intervalNou = new IntervalOrar(
                     inceputNou,
                     inceputNou.plus(durataRezervata)
             );
+
             tarifNou = tarifRezervat;
         }
 
         verificaIntervalViitor(intervalNou, acum);
 
-        this.medicId = medicNouId;
-        this.cabinetId = cabinetNouId;
-        this.serviciuMedicalId = serviciuNou.getId();
+        this.idMedic = idMedicNou;
+        this.idCabinet = idCabinetNou;
+        this.idServiciuMedical =
+                serviciuNou.getIdServiciuMedical();
         this.interval = intervalNou;
         this.tarifRezervat = tarifNou;
     }
@@ -167,8 +294,15 @@ public class Programare {
             IntervalOrar interval,
             LocalDateTime acum
     ) {
-        Objects.requireNonNull(interval, "Intervalul este obligatoriu.");
-        Objects.requireNonNull(acum, "Momentul curent este obligatoriu.");
+        Objects.requireNonNull(
+                interval,
+                "Intervalul este obligatoriu."
+        );
+
+        Objects.requireNonNull(
+                acum,
+                "Momentul curent este obligatoriu."
+        );
 
         if (!interval.inceput().isAfter(acum)) {
             throw new IllegalArgumentException(
@@ -177,24 +311,24 @@ public class Programare {
         }
     }
 
-    public UUID getId() {
-        return id;
+    public Long getIdProgramare() {
+        return idProgramare;
     }
 
-    public UUID getPacientId() {
-        return pacientId;
+    public Long getIdPacient() {
+        return idPacient;
     }
 
-    public UUID getMedicId() {
-        return medicId;
+    public Long getIdMedic() {
+        return idMedic;
     }
 
-    public UUID getCabinetId() {
-        return cabinetId;
+    public Long getIdCabinet() {
+        return idCabinet;
     }
 
-    public UUID getServiciuMedicalId() {
-        return serviciuMedicalId;
+    public Long getIdServiciuMedical() {
+        return idServiciuMedical;
     }
 
     public IntervalOrar getInterval() {

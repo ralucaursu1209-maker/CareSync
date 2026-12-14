@@ -1,55 +1,110 @@
 package ro.caresync.domain;
 
-import java.util.Objects;
-import java.util.UUID;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 
+import java.util.Objects;
+
+@Entity
+@Table(name = "programe_lucru_medici")
 public class ProgramLucruMedic {
 
-    private final UUID id;
-    private final UUID medicId;
-    private UUID cabinetId;
+    @Id
+    @Column(name = "id_program_lucru")
+    private Long idProgramLucru;
+
+    @NotNull
+    @Column(name = "id_medic", nullable = false)
+    private Long idMedic;
+
+    @NotNull
+    @Column(name = "id_cabinet", nullable = false)
+    private Long idCabinet;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_medic",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Medic medic;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_cabinet",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Cabinet cabinet;
+
+    @NotNull
+    @Embedded
     private IntervalOrar interval;
 
-    public ProgramLucruMedic(
-            UUID id,
-            UUID medicId,
-            UUID cabinetId,
-            IntervalOrar interval
-    ) {
-        this.id = Objects.requireNonNull(id, "ID-ul este obligatoriu.");
-        this.medicId = Objects.requireNonNull(
-                medicId, "Medicul este obligatoriu."
-        );
-        actualizeaza(cabinetId, interval);
+    protected ProgramLucruMedic() {
     }
 
-    public void actualizeaza(UUID cabinetId, IntervalOrar interval) {
-        Objects.requireNonNull(cabinetId, "Cabinetul este obligatoriu.");
-        Objects.requireNonNull(interval, "Intervalul este obligatoriu.");
+    public ProgramLucruMedic(
+            Long idProgramLucru,
+            Long idMedic,
+            Long idCabinet,
+            IntervalOrar interval
+    ) {
+        this.idProgramLucru = Objects.requireNonNull(
+                idProgramLucru,
+                "ID-ul programului de lucru este obligatoriu."
+        );
 
-        this.cabinetId = cabinetId;
+        this.idMedic = Objects.requireNonNull(
+                idMedic,
+                "Medicul este obligatoriu."
+        );
+
+        actualizeaza(idCabinet, interval);
+    }
+
+    public void actualizeaza(
+            Long idCabinet,
+            IntervalOrar interval
+    ) {
+        Objects.requireNonNull(
+                idCabinet,
+                "Cabinetul este obligatoriu."
+        );
+
+        Objects.requireNonNull(
+                interval,
+                "Intervalul este obligatoriu."
+        );
+
+        this.idCabinet = idCabinet;
         this.interval = interval;
     }
 
-    public boolean contine(IntervalOrar intervalProgramare) {
+    public boolean contine(IntervalOrar intervalSolicitat) {
         Objects.requireNonNull(
-                intervalProgramare, "Intervalul programării este obligatoriu."
+                intervalSolicitat,
+                "Intervalul solicitat este obligatoriu."
         );
 
-        return !intervalProgramare.inceput().isBefore(interval.inceput())
-                && !intervalProgramare.sfarsit().isAfter(interval.sfarsit());
+        return !intervalSolicitat.inceput()
+                .isBefore(interval.inceput())
+                && !intervalSolicitat.sfarsit()
+                .isAfter(interval.sfarsit());
     }
 
-    public UUID getId() {
-        return id;
+    public Long getIdProgramLucru() {
+        return idProgramLucru;
     }
 
-    public UUID getMedicId() {
-        return medicId;
+    public Long getIdMedic() {
+        return idMedic;
     }
 
-    public UUID getCabinetId() {
-        return cabinetId;
+    public Long getIdCabinet() {
+        return idCabinet;
     }
 
     public IntervalOrar getInterval() {

@@ -4,17 +4,16 @@ import ro.caresync.domain.Programare;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 public interface IProgramareEntityRepository {
 
     Programare salveaza(Programare programare);
 
-    Optional<Programare> cautaDupaId(UUID id);
+    Optional<Programare> cautaDupaId(Long idProgramare);
 
     List<Programare> toate();
 
-    List<Programare> cautaDupaPacient(UUID pacientId);
+    List<Programare> cautaDupaPacient(Long idPacient);
 
-    List<Programare> cautaDupaMedic(UUID medicId);
+    List<Programare> cautaDupaMedic(Long idMedic);
 }

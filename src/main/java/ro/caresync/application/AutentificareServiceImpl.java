@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -49,7 +48,8 @@ public class AutentificareServiceImpl
         this.utilizatorRepository = utilizatorRepository;
         this.parolaService = parolaService;
         this.ceas = Objects.requireNonNull(
-                ceas, "Ceasul este obligatoriu."
+                ceas,
+                "Ceasul este obligatoriu."
         );
     }
 
@@ -65,7 +65,8 @@ public class AutentificareServiceImpl
 
         if (!utilizator.isActiv()
                 || !parolaService.verifica(
-                parola, utilizator.getHashParola()
+                parola,
+                utilizator.getHashParola()
         )) {
             throw accesRespins();
         }
@@ -73,11 +74,13 @@ public class AutentificareServiceImpl
         Instant acum = ceas.instant();
 
         sesiuni.entrySet().removeIf(
-                intrare -> !acum.isBefore(intrare.getValue().expiraLa())
+                intrare -> !acum.isBefore(
+                        intrare.getValue().expiraLa()
+                )
         );
 
         Sesiune sesiune = new Sesiune(
-                utilizator.getId(),
+                utilizator.getIdUtilizator(),
                 acum.plus(DURATA_SESIUNE)
         );
 
@@ -96,7 +99,7 @@ public class AutentificareServiceImpl
     }
 
     @Override
-    public UUID utilizatorAutentificat(String token) {
+    public Long utilizatorAutentificat(String token) {
         if (token == null || token.isBlank()) {
             throw accesRespins();
         }
@@ -113,7 +116,7 @@ public class AutentificareServiceImpl
         }
 
         Utilizator utilizator = utilizatorRepository
-                .cautaDupaId(sesiune.utilizatorId())
+                .cautaDupaId(sesiune.idUtilizator())
                 .orElse(null);
 
         if (utilizator == null || !utilizator.isActiv()) {
@@ -121,7 +124,7 @@ public class AutentificareServiceImpl
             throw accesRespins();
         }
 
-        return utilizator.getId();
+        return utilizator.getIdUtilizator();
     }
 
     @Override
@@ -138,7 +141,7 @@ public class AutentificareServiceImpl
     }
 
     private record Sesiune(
-            UUID utilizatorId,
+            Long idUtilizator,
             Instant expiraLa
     ) {
     }

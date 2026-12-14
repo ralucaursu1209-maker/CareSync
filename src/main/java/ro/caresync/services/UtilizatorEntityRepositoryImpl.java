@@ -9,13 +9,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class UtilizatorEntityRepositoryImpl
         implements IUtilizatorEntityRepository {
 
-    private final Map<UUID, Utilizator> utilizatori =
+    private final Map<Long, Utilizator> utilizatori =
             new LinkedHashMap<>();
 
     @Override
@@ -29,7 +28,9 @@ public class UtilizatorEntityRepositoryImpl
                         u.getEmail().valoare().equalsIgnoreCase(
                                 utilizator.getEmail().valoare()
                         )
-                                && !u.getId().equals(utilizator.getId())
+                                && !u.getIdUtilizator().equals(
+                                utilizator.getIdUtilizator()
+                        )
                 );
 
         if (emailFolosit) {
@@ -38,7 +39,9 @@ public class UtilizatorEntityRepositoryImpl
             );
         }
 
-        Utilizator existent = utilizatori.get(utilizator.getId());
+        Utilizator existent = utilizatori.get(
+                utilizator.getIdUtilizator()
+        );
 
         if (existent != null
                 && !existent.getClass().equals(utilizator.getClass())) {
@@ -48,14 +51,19 @@ public class UtilizatorEntityRepositoryImpl
             );
         }
 
-        utilizatori.put(utilizator.getId(), utilizator);
+        utilizatori.put(utilizator.getIdUtilizator(), utilizator);
         return utilizator;
     }
 
     @Override
-    public synchronized Optional<Utilizator> cautaDupaId(UUID id) {
-        Objects.requireNonNull(id, "ID-ul este obligatoriu.");
-        return Optional.ofNullable(utilizatori.get(id));
+    public synchronized Optional<Utilizator> cautaDupaId(
+            Long idUtilizator
+    ) {
+        Objects.requireNonNull(
+                idUtilizator, "ID-ul este obligatoriu."
+        );
+
+        return Optional.ofNullable(utilizatori.get(idUtilizator));
     }
 
     @Override

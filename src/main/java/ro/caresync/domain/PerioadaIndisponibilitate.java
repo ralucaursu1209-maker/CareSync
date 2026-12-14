@@ -1,42 +1,88 @@
 package ro.caresync.domain;
 
-import java.util.Objects;
-import java.util.UUID;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
+import java.util.Objects;
+
+@Entity
+@Table(name = "perioade_indisponibilitate")
 public class PerioadaIndisponibilitate {
 
-    private final UUID id;
-    private final UUID medicId;
-    private final UUID cabinetId;
+    @Id
+    @Column(name = "id_indisponibilitate")
+    private Long idIndisponibilitate;
+
+    @Column(name = "id_medic")
+    private Long idMedic;
+
+    @Column(name = "id_cabinet")
+    private Long idCabinet;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "id_medic",
+            insertable = false,
+            updatable = false
+    )
+    private Medic medic;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(
+            name = "id_cabinet",
+            insertable = false,
+            updatable = false
+    )
+    private Cabinet cabinet;
+
+    @NotNull
+    @Embedded
     private IntervalOrar interval;
+
+    @NotBlank
+    @Column(name = "motiv", nullable = false)
     private String motiv;
 
+    protected PerioadaIndisponibilitate() {
+    }
+
     public PerioadaIndisponibilitate(
-            UUID id,
-            UUID medicId,
-            UUID cabinetId,
+            Long idIndisponibilitate,
+            Long idMedic,
+            Long idCabinet,
             IntervalOrar interval,
             String motiv
     ) {
-        this.id = Objects.requireNonNull(id, "ID-ul este obligatoriu.");
+        this.idIndisponibilitate = Objects.requireNonNull(
+                idIndisponibilitate,
+                "ID-ul indisponibilității este obligatoriu."
+        );
 
-        if ((medicId == null) == (cabinetId == null)) {
+        if ((idMedic == null) == (idCabinet == null)) {
             throw new IllegalArgumentException(
-                    "Selectează fie un medic, fie un cabinet."
+                    "Indisponibilitatea trebuie să aparțină unui medic sau unui cabinet."
             );
         }
 
-        this.medicId = medicId;
-        this.cabinetId = cabinetId;
+        this.idMedic = idMedic;
+        this.idCabinet = idCabinet;
+
         actualizeaza(interval, motiv);
     }
 
-    public void actualizeaza(IntervalOrar interval, String motiv) {
-        Objects.requireNonNull(interval, "Intervalul este obligatoriu.");
+    public void actualizeaza(
+            IntervalOrar interval,
+            String motiv
+    ) {
+        Objects.requireNonNull(
+                interval,
+                "Intervalul este obligatoriu."
+        );
 
         if (motiv == null || motiv.isBlank()) {
             throw new IllegalArgumentException(
-                    "Motivul este obligatoriu."
+                    "Motivul indisponibilității este obligatoriu."
             );
         }
 
@@ -44,16 +90,16 @@ public class PerioadaIndisponibilitate {
         this.motiv = motiv.strip();
     }
 
-    public UUID getId() {
-        return id;
+    public Long getIdIndisponibilitate() {
+        return idIndisponibilitate;
     }
 
-    public UUID getMedicId() {
-        return medicId;
+    public Long getIdMedic() {
+        return idMedic;
     }
 
-    public UUID getCabinetId() {
-        return cabinetId;
+    public Long getIdCabinet() {
+        return idCabinet;
     }
 
     public IntervalOrar getInterval() {

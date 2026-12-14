@@ -5,7 +5,6 @@ import ro.caresync.domain.ProgramLucruMedic;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 public interface IDisponibilitateRepository {
 
@@ -15,27 +14,27 @@ public interface IDisponibilitateRepository {
             PerioadaIndisponibilitate indisponibilitate
     );
 
-    List<ProgramLucruMedic> cautaProgramMedic(UUID medicId);
+    List<ProgramLucruMedic> cautaProgramMedic(Long idMedic);
 
     List<PerioadaIndisponibilitate> cautaIndisponibilitatiMedic(
-            UUID medicId
+            Long idMedic
     );
 
     List<PerioadaIndisponibilitate> cautaIndisponibilitatiCabinet(
-            UUID cabinetId
+            Long idCabinet
     );
 
     Optional<ProgramLucruMedic> cautaProgramDupaId(
-            UUID programId
+            Long idProgramLucru
     );
 
     List<ProgramLucruMedic> toateProgramele();
 
     Optional<PerioadaIndisponibilitate> cautaIndisponibilitateDupaId(
-            UUID indisponibilitateId
+            Long idIndisponibilitate
     );
 
     boolean eliminaIndisponibilitate(
-            UUID indisponibilitateId
+            Long idIndisponibilitate
     );
 }

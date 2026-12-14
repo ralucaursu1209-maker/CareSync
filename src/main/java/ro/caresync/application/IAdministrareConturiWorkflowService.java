@@ -5,8 +5,6 @@ import ro.caresync.domain.AdresaEmail;
 import ro.caresync.domain.Medic;
 import ro.caresync.domain.Pacient;
 
-import java.util.UUID;
-
 public interface IAdministrareConturiWorkflowService {
 
     Pacient creeazaPacient(
@@ -37,12 +35,12 @@ public interface IAdministrareConturiWorkflowService {
 
     void dezactiveazaCont(
             String token,
-            UUID utilizatorId
+            Long idUtilizator
     );
 
     Pacient modificaPacient(
             String token,
-            UUID pacientId,
+            Long idPacient,
             String nume,
             String prenume,
             AdresaEmail email,
@@ -51,7 +49,7 @@ public interface IAdministrareConturiWorkflowService {
 
     Medic modificaMedic(
             String token,
-            UUID medicId,
+            Long idMedic,
             String nume,
             String prenume,
             AdresaEmail email,
@@ -60,7 +58,7 @@ public interface IAdministrareConturiWorkflowService {
 
     Administrator modificaAdministrator(
             String token,
-            UUID contAdministratorId,
+            Long idContAdministrator,
             String nume,
             String prenume,
             AdresaEmail email

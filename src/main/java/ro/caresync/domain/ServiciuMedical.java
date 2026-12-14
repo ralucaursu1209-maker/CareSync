@@ -1,23 +1,49 @@
 package ro.caresync.domain;
 
-import java.util.Objects;
-import java.util.UUID;
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
+import java.util.Objects;
+
+@Entity
+@Table(name = "servicii_medicale")
 public class ServiciuMedical {
 
-    private final UUID id;
+    @Id
+    @Column(name = "id_serviciu_medical")
+    private Long idServiciuMedical;
+
+    @NotBlank
+    @Column(name = "denumire", nullable = false)
     private String denumire;
+
+    @Positive
+    @Column(name = "durata_minute", nullable = false)
     private int durataMinute;
+
+    @NotNull
+    @Embedded
     private SumaMonetara tarif;
+
+    @Column(name = "activ", nullable = false)
     private boolean activ;
 
+    protected ServiciuMedical() {
+    }
+
     public ServiciuMedical(
-            UUID id,
+            Long idServiciuMedical,
             String denumire,
             int durataMinute,
             SumaMonetara tarif
     ) {
-        this.id = Objects.requireNonNull(id, "ID-ul este obligatoriu.");
+        this.idServiciuMedical = Objects.requireNonNull(
+                idServiciuMedical,
+                "ID-ul serviciului medical este obligatoriu."
+        );
+
         actualizeaza(denumire, durataMinute, tarif);
         this.activ = true;
     }
@@ -39,7 +65,10 @@ public class ServiciuMedical {
             );
         }
 
-        Objects.requireNonNull(tarif, "Tariful este obligatoriu.");
+        Objects.requireNonNull(
+                tarif,
+                "Tariful este obligatoriu."
+        );
 
         this.denumire = denumire.strip();
         this.durataMinute = durataMinute;
@@ -54,8 +83,8 @@ public class ServiciuMedical {
         activ = true;
     }
 
-    public UUID getId() {
-        return id;
+    public Long getIdServiciuMedical() {
+        return idServiciuMedical;
     }
 
     public String getDenumire() {

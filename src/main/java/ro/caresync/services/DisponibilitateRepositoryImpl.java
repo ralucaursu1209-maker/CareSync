@@ -4,34 +4,36 @@ import org.springframework.stereotype.Repository;
 import ro.caresync.domain.PerioadaIndisponibilitate;
 import ro.caresync.domain.ProgramLucruMedic;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Repository
 public class DisponibilitateRepositoryImpl
         implements IDisponibilitateRepository {
 
-    private final Map<UUID, ProgramLucruMedic> programe =
-            new ConcurrentHashMap<>();
+    private final Map<Long, ProgramLucruMedic> programe =
+            new LinkedHashMap<>();
 
-    private final Map<UUID, PerioadaIndisponibilitate> indisponibilitati =
-            new ConcurrentHashMap<>();
+    private final Map<Long, PerioadaIndisponibilitate> indisponibilitati =
+            new LinkedHashMap<>();
 
     @Override
-    public void salveazaProgramLucru(ProgramLucruMedic program) {
+    public synchronized void salveazaProgramLucru(
+            ProgramLucruMedic program
+    ) {
         Objects.requireNonNull(
-                program, "Programul de lucru este obligatoriu."
+                program,
+                "Programul de lucru este obligatoriu."
         );
 
-        programe.put(program.getId(), program);
+        programe.put(program.getIdProgramLucru(), program);
     }
 
     @Override
-    public void salveazaIndisponibilitate(
+    public synchronized void salveazaIndisponibilitate(
             PerioadaIndisponibilitate indisponibilitate
     ) {
         Objects.requireNonNull(
@@ -40,86 +42,98 @@ public class DisponibilitateRepositoryImpl
         );
 
         indisponibilitati.put(
-                indisponibilitate.getId(), indisponibilitate
+                indisponibilitate.getIdIndisponibilitate(),
+                indisponibilitate
         );
     }
 
     @Override
-    public List<ProgramLucruMedic> cautaProgramMedic(UUID medicId) {
+    public synchronized List<ProgramLucruMedic> cautaProgramMedic(
+            Long idMedic
+    ) {
         Objects.requireNonNull(
-                medicId, "ID-ul medicului este obligatoriu."
+                idMedic,
+                "ID-ul medicului este obligatoriu."
         );
 
-        return programe.values().stream()
-                .filter(program -> medicId.equals(program.getMedicId()))
+        return programe.values()
+                .stream()
+                .filter(p -> idMedic.equals(p.getIdMedic()))
                 .toList();
     }
 
     @Override
-    public List<PerioadaIndisponibilitate> cautaIndisponibilitatiMedic(
-            UUID medicId
-    ) {
+    public synchronized List<PerioadaIndisponibilitate>
+    cautaIndisponibilitatiMedic(Long idMedic) {
+
         Objects.requireNonNull(
-                medicId, "ID-ul medicului este obligatoriu."
+                idMedic,
+                "ID-ul medicului este obligatoriu."
         );
 
-        return indisponibilitati.values().stream()
-                .filter(perioada -> medicId.equals(perioada.getMedicId()))
+        return indisponibilitati.values()
+                .stream()
+                .filter(i -> idMedic.equals(i.getIdMedic()))
                 .toList();
     }
 
     @Override
-    public List<PerioadaIndisponibilitate> cautaIndisponibilitatiCabinet(
-            UUID cabinetId
-    ) {
+    public synchronized List<PerioadaIndisponibilitate>
+    cautaIndisponibilitatiCabinet(Long idCabinet) {
+
         Objects.requireNonNull(
-                cabinetId, "ID-ul cabinetului este obligatoriu."
+                idCabinet,
+                "ID-ul cabinetului este obligatoriu."
         );
 
-        return indisponibilitati.values().stream()
-                .filter(perioada -> cabinetId.equals(perioada.getCabinetId()))
+        return indisponibilitati.values()
+                .stream()
+                .filter(i -> idCabinet.equals(i.getIdCabinet()))
                 .toList();
     }
 
     @Override
-    public Optional<ProgramLucruMedic> cautaProgramDupaId(
-            UUID programId
-    ) {
+    public synchronized Optional<ProgramLucruMedic>
+    cautaProgramDupaId(Long idProgramLucru) {
+
         Objects.requireNonNull(
-                programId, "ID-ul programului este obligatoriu."
+                idProgramLucru,
+                "ID-ul programului de lucru este obligatoriu."
         );
 
-        return Optional.ofNullable(programe.get(programId));
+        return Optional.ofNullable(
+                programe.get(idProgramLucru)
+        );
     }
 
     @Override
-    public List<ProgramLucruMedic> toateProgramele() {
+    public synchronized List<ProgramLucruMedic> toateProgramele() {
         return List.copyOf(programe.values());
     }
 
     @Override
-    public Optional<PerioadaIndisponibilitate> cautaIndisponibilitateDupaId(
-            UUID indisponibilitateId
-    ) {
+    public synchronized Optional<PerioadaIndisponibilitate>
+    cautaIndisponibilitateDupaId(Long idIndisponibilitate) {
+
         Objects.requireNonNull(
-                indisponibilitateId,
+                idIndisponibilitate,
                 "ID-ul indisponibilității este obligatoriu."
         );
 
         return Optional.ofNullable(
-                indisponibilitati.get(indisponibilitateId)
+                indisponibilitati.get(idIndisponibilitate)
         );
     }
 
     @Override
-    public boolean eliminaIndisponibilitate(
-            UUID indisponibilitateId
+    public synchronized boolean eliminaIndisponibilitate(
+            Long idIndisponibilitate
     ) {
         Objects.requireNonNull(
-                indisponibilitateId,
+                idIndisponibilitate,
                 "ID-ul indisponibilității este obligatoriu."
         );
 
-        return indisponibilitati.remove(indisponibilitateId) != null;
+        return indisponibilitati.remove(idIndisponibilitate) != null;
     }
 }

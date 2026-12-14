@@ -5,40 +5,40 @@ import ro.caresync.domain.Programare;
 import ro.caresync.domain.ServiciuMedical;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public interface IProgramareDomainService {
 
     boolean esteDisponibil(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             IntervalOrar interval
     );
 
     Programare creeazaProgramare(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             ServiciuMedical serviciu,
             LocalDateTime inceput,
             LocalDateTime acum
     );
+
     Programare anuleazaProgramare(
-            UUID programareId,
+            Long idProgramare,
             LocalDateTime acum
     );
 
     Programare reprogrameazaProgramare(
-            UUID programareId,
+            Long idProgramare,
             IntervalOrar intervalNou,
             LocalDateTime acum
     );
 
     Programare reprogrameazaProgramare(
-            UUID programareId,
-            UUID medicNouId,
-            UUID cabinetNouId,
+            Long idProgramare,
+            Long idMedicNou,
+            Long idCabinetNou,
             ServiciuMedical serviciuNou,
             LocalDateTime inceputNou,
             LocalDateTime acum

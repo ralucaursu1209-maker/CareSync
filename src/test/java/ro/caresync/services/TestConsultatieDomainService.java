@@ -7,7 +7,6 @@ import ro.caresync.domain.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Currency;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,15 +16,18 @@ class TestConsultatieDomainService {
     private IConsultatieEntityRepository consultatieRepository;
     private IProgramareDomainService programareService;
     private Programare programare;
+    private GeneratorId generatorId;
 
-    private UUID pacientId;
-    private UUID medicId;
+    private Long idPacient;
+    private Long idMedic;
 
     private final LocalDateTime acum =
             LocalDateTime.of(2030, 6, 10, 8, 0);
 
     @BeforeEach
     void pregateste() {
+        generatorId = new GeneratorId();
+
         IProgramareEntityRepository programareRepository =
                 new ProgramareEntityRepositoryImpl();
 
@@ -37,24 +39,25 @@ class TestConsultatieDomainService {
         programareService = new ProgramareDomainServiceImpl(
                 programareRepository,
                 disponibilitateRepository,
-                new ProgramareEntityFactoryImpl()
+                new ProgramareEntityFactoryImpl(generatorId)
         );
 
         service = new ConsultatieDomainServiceImpl(
                 consultatieRepository,
                 programareRepository,
-                programareService
+                programareService,
+                generatorId
         );
 
-        pacientId = UUID.randomUUID();
-        medicId = UUID.randomUUID();
-        UUID cabinetId = UUID.randomUUID();
+        idPacient = generatorId.urmatorulId();
+        idMedic = generatorId.urmatorulId();
+        Long idCabinet = generatorId.urmatorulId();
 
         disponibilitateRepository.salveazaProgramLucru(
                 new ProgramLucruMedic(
-                        UUID.randomUUID(),
-                        medicId,
-                        cabinetId,
+                        generatorId.urmatorulId(),
+                        idMedic,
+                        idCabinet,
                         new IntervalOrar(
                                 acum.withHour(9),
                                 acum.withHour(17)
@@ -63,7 +66,7 @@ class TestConsultatieDomainService {
         );
 
         ServiciuMedical serviciu = new ServiciuMedical(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Consultație",
                 30,
                 new SumaMonetara(
@@ -73,9 +76,9 @@ class TestConsultatieDomainService {
         );
 
         programare = programareService.creeazaProgramare(
-                pacientId,
-                medicId,
-                cabinetId,
+                idPacient,
+                idMedic,
+                idCabinet,
                 serviciu,
                 acum.withHour(10),
                 acum
@@ -85,23 +88,42 @@ class TestConsultatieDomainService {
     @Test
     void inregistreazaConsultatiaSiFinalizeazaProgramarea() {
         Consultatie consultatie = service.inregistreazaConsultatie(
-                programare.getId(),
-                medicId,
+                programare.getIdProgramare(),
+                idMedic,
                 acum.withHour(10).plusMinutes(30),
                 "Diagnostic de test",
                 "Nu se recomandă tratament"
         );
 
-        assertEquals(StatusProgramare.FINALIZATA, programare.getStatus());
-        assertEquals(programare.getId(), consultatie.getProgramareId());
+        assertEquals(
+                StatusProgramare.FINALIZATA,
+                programare.getStatus()
+        );
+
+        assertEquals(
+                programare.getIdProgramare(),
+                consultatie.getIdProgramare()
+        );
+
         assertEquals(
                 consultatie,
                 consultatieRepository
-                        .cautaDupaProgramare(programare.getId())
+                        .cautaDupaProgramare(
+                                programare.getIdProgramare()
+                        )
                         .orElseThrow()
         );
-        assertEquals(1, service.istoricPacient(pacientId).size());
-        assertTrue(service.istoricPacient(UUID.randomUUID()).isEmpty());
+
+        assertEquals(
+                1,
+                service.istoricPacient(idPacient).size()
+        );
+
+        assertTrue(
+                service.istoricPacient(
+                        generatorId.urmatorulId()
+                ).isEmpty()
+        );
     }
 
     @Test
@@ -109,8 +131,8 @@ class TestConsultatieDomainService {
         assertThrows(
                 IllegalStateException.class,
                 () -> service.inregistreazaConsultatie(
-                        programare.getId(),
-                        UUID.randomUUID(),
+                        programare.getIdProgramare(),
+                        generatorId.urmatorulId(),
                         acum.withHour(11),
                         "Diagnostic de test",
                         "Nu se recomandă tratament"
@@ -125,8 +147,8 @@ class TestConsultatieDomainService {
         assertThrows(
                 IllegalStateException.class,
                 () -> service.inregistreazaConsultatie(
-                        programare.getId(),
-                        medicId,
+                        programare.getIdProgramare(),
+                        idMedic,
                         acum.withHour(9),
                         "Diagnostic de test",
                         "Nu se recomandă tratament"
@@ -141,8 +163,8 @@ class TestConsultatieDomainService {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.inregistreazaConsultatie(
-                        programare.getId(),
-                        medicId,
+                        programare.getIdProgramare(),
+                        idMedic,
                         acum.withHour(11),
                         " ",
                         "Nu se recomandă tratament"
@@ -155,8 +177,8 @@ class TestConsultatieDomainService {
     @Test
     void respingeADouaConsultatie() {
         service.inregistreazaConsultatie(
-                programare.getId(),
-                medicId,
+                programare.getIdProgramare(),
+                idMedic,
                 acum.withHour(11),
                 "Diagnostic de test",
                 "Nu se recomandă tratament"
@@ -165,39 +187,61 @@ class TestConsultatieDomainService {
         assertThrows(
                 IllegalStateException.class,
                 () -> service.inregistreazaConsultatie(
-                        programare.getId(),
-                        medicId,
+                        programare.getIdProgramare(),
+                        idMedic,
                         acum.withHour(12),
                         "Alt diagnostic",
                         "Nu se recomandă tratament"
                 )
         );
 
-        assertEquals(1, consultatieRepository.toate().size());
-        assertEquals(StatusProgramare.FINALIZATA, programare.getStatus());
+        assertEquals(
+                1,
+                consultatieRepository.toate().size()
+        );
+
+        assertEquals(
+                StatusProgramare.FINALIZATA,
+                programare.getStatus()
+        );
     }
 
     @Test
     void respingeConsultatiaPentruProgramareAnulata() {
-        programareService.anuleazaProgramare(programare.getId(), acum);
+        programareService.anuleazaProgramare(
+                programare.getIdProgramare(),
+                acum
+        );
 
         assertThrows(
                 IllegalStateException.class,
                 () -> service.inregistreazaConsultatie(
-                        programare.getId(),
-                        medicId,
+                        programare.getIdProgramare(),
+                        idMedic,
                         acum.withHour(11),
                         "Diagnostic de test",
                         "Nu se recomandă tratament"
                 )
         );
 
-        assertTrue(consultatieRepository.toate().isEmpty());
-        assertEquals(StatusProgramare.ANULATA, programare.getStatus());
+        assertTrue(
+                consultatieRepository.toate().isEmpty()
+        );
+
+        assertEquals(
+                StatusProgramare.ANULATA,
+                programare.getStatus()
+        );
     }
 
     private void verificaFaraModificari() {
-        assertTrue(consultatieRepository.toate().isEmpty());
-        assertEquals(StatusProgramare.ACTIVA, programare.getStatus());
+        assertTrue(
+                consultatieRepository.toate().isEmpty()
+        );
+
+        assertEquals(
+                StatusProgramare.ACTIVA,
+                programare.getStatus()
+        );
     }
 }

@@ -1,74 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
 <project xmlns="http://maven.apache.org/POM/4.0.0"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
 	<modelVersion>4.0.0</modelVersion>
-
-	<groupId>ro.caresync</groupId>
-	<artifactId>caresync</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<name>CareSync</name>
-	<description>Aplicatie pentru gestionarea unei clinici medicale</description>
-
-	<!-- Simplify SpringBoot project as a SpringBoot Application
-		* disable data/jpa, web-mvc, security modules from pom.xml
-		* add application.properties: disable data/jpa, web-mvc, security modules props
-		* add @SpringBootApplication class
-		* keep relevant domain classes
-		* keep relevant Junit tests as @SpringBootTest.
-		Create basis for the further incremental projects: domain, jpa, services, composition, rest.
-	Lombok processor problem with Java 25: update to the latest version
-	-->
-
-	<properties>
-		<packaging-type>jar</packaging-type>
-		<java.version>25</java.version>
-	</properties>
-
-	<packaging>${packaging-type}</packaging>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<version>4.1.1</version>
-		<relativePath/> <!-- lookup parent from repository -->
+		<relativePath/>
 	</parent>
 
+	<groupId>ro.caresync</groupId>
+	<artifactId>caresync</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+
+	<name>CareSync</name>
+	<description>Aplicatie pentru gestionarea unei clinici medicale</description>
+
+	<packaging>jar</packaging>
+
+	<properties>
+		<java.version>25</java.version>
+	</properties>
+
 	<dependencies>
-		<!-- SpringBoot core-base -->
+
+		<!-- Spring Boot Core -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter</artifactId>
 		</dependency>
+
+		<!-- Sprint 2 - Business Model Validation -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-test</artifactId>
-			<scope>test</scope>
+			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
-		<!-- Spring Web MVC -->
+
+		<!-- Sprint 3 - Spring Data JPA si Hibernate -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<!-- Sprint 3 - PostgreSQL -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- Sprint 4 - REST API si JSON -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 
-		<!-- Project Lombok to simplify Data Beans -->
+		<!-- Spring Boot Actuator -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- Lombok -->
 		<dependency>
 			<groupId>org.projectlombok</groupId>
 			<artifactId>lombok</artifactId>
 			<version>1.18.48</version>
 			<scope>provided</scope>
 		</dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-actuator</artifactId>
-        </dependency>
-    </dependencies>
+
+		<!-- Testare JUnit si Mockito -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Testare JPA -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Testare REST -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-restclient-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+	</dependencies>
 
 	<build>
 		<plugins>
+
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
@@ -76,6 +112,7 @@
 					<skip>false</skip>
 				</configuration>
 			</plugin>
+
 		</plugins>
 	</build>
 

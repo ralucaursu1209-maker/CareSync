@@ -4,11 +4,9 @@ import ro.caresync.domain.Cabinet;
 import ro.caresync.domain.IntervalOrar;
 import ro.caresync.domain.PerioadaIndisponibilitate;
 import ro.caresync.domain.ProgramLucruMedic;
+import ro.caresync.domain.RaportProgramari;
 import ro.caresync.domain.ServiciuMedical;
 import ro.caresync.domain.SumaMonetara;
-import ro.caresync.domain.RaportProgramari;
-
-import java.util.UUID;
 
 public interface IAdministrareClinicaWorkflowService {
 
@@ -20,7 +18,7 @@ public interface IAdministrareClinicaWorkflowService {
 
     Cabinet modificaCabinet(
             String token,
-            UUID cabinetId,
+            Long idCabinet,
             String denumire,
             String locatie
     );
@@ -34,7 +32,7 @@ public interface IAdministrareClinicaWorkflowService {
 
     ServiciuMedical modificaServiciuMedical(
             String token,
-            UUID serviciuId,
+            Long idServiciuMedical,
             String denumire,
             int durataMinute,
             SumaMonetara tarif
@@ -42,52 +40,52 @@ public interface IAdministrareClinicaWorkflowService {
 
     void dezactiveazaServiciuMedical(
             String token,
-            UUID serviciuId
+            Long idServiciuMedical
     );
 
     void activeazaServiciuMedical(
             String token,
-            UUID serviciuId
+            Long idServiciuMedical
     );
 
     ProgramLucruMedic adaugaProgramLucru(
             String token,
-            UUID medicId,
-            UUID cabinetId,
+            Long idMedic,
+            Long idCabinet,
             IntervalOrar interval
     );
 
     ProgramLucruMedic modificaProgramLucru(
             String token,
-            UUID programId,
-            UUID cabinetId,
+            Long idProgramLucru,
+            Long idCabinet,
             IntervalOrar interval
     );
 
     PerioadaIndisponibilitate adaugaIndisponibilitateMedic(
             String token,
-            UUID medicId,
+            Long idMedic,
             IntervalOrar interval,
             String motiv
     );
 
     PerioadaIndisponibilitate adaugaIndisponibilitateCabinet(
             String token,
-            UUID cabinetId,
+            Long idCabinet,
             IntervalOrar interval,
             String motiv
     );
 
     PerioadaIndisponibilitate modificaIndisponibilitate(
             String token,
-            UUID indisponibilitateId,
+            Long idIndisponibilitate,
             IntervalOrar interval,
             String motiv
     );
 
     void eliminaIndisponibilitate(
             String token,
-            UUID indisponibilitateId
+            Long idIndisponibilitate
     );
 
     RaportProgramari raportProgramari(
@@ -97,7 +95,7 @@ public interface IAdministrareClinicaWorkflowService {
 
     double gradOcupareCabinet(
             String token,
-            UUID cabinetId,
+            Long idCabinet,
             IntervalOrar perioada
     );
 }

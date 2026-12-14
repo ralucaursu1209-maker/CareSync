@@ -1,16 +1,17 @@
 package ro.caresync.application;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import ro.caresync.domain.*;
+import ro.caresync.services.GeneratorId;
 import ro.caresync.services.IParolaService;
 import ro.caresync.services.IUtilizatorEntityRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Currency;
-import java.util.UUID;
 
 @Component
 @Profile("demo")
@@ -22,14 +23,17 @@ public class InitializareDateDemo implements CommandLineRunner {
     private final IAdministrareConturiWorkflowService conturi;
     private final IAdministrareClinicaWorkflowService clinica;
     private final IProgramareWorkflowService programari;
+    private final GeneratorId generatorId;
 
+    @Autowired
     public InitializareDateDemo(
             IUtilizatorEntityRepository utilizatori,
             IParolaService parole,
             IAutentificareService autentificare,
             IAdministrareConturiWorkflowService conturi,
             IAdministrareClinicaWorkflowService clinica,
-            IProgramareWorkflowService programari
+            IProgramareWorkflowService programari,
+            GeneratorId generatorId
     ) {
         this.utilizatori = utilizatori;
         this.parole = parole;
@@ -37,6 +41,7 @@ public class InitializareDateDemo implements CommandLineRunner {
         this.conturi = conturi;
         this.clinica = clinica;
         this.programari = programari;
+        this.generatorId = generatorId;
     }
 
     @Override
@@ -46,7 +51,7 @@ public class InitializareDateDemo implements CommandLineRunner {
         }
 
         Administrator administrator = new Administrator(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Admin",
                 "Demo",
                 new AdresaEmail("admin@example.com"),
@@ -80,7 +85,9 @@ public class InitializareDateDemo implements CommandLineRunner {
             );
 
             Cabinet cabinet = clinica.adaugaCabinet(
-                    token, "Cabinet cardiologie", "Etaj 1"
+                    token,
+                    "Cabinet cardiologie",
+                    "Etaj 1"
             );
 
             ServiciuMedical serviciu = clinica.adaugaServiciuMedical(
@@ -102,8 +109,8 @@ public class InitializareDateDemo implements CommandLineRunner {
 
             clinica.adaugaProgramLucru(
                     token,
-                    medic.getId(),
-                    cabinet.getId(),
+                    medic.getIdUtilizator(),
+                    cabinet.getIdCabinet(),
                     new IntervalOrar(
                             zi.withHour(9),
                             zi.withHour(17)
@@ -112,10 +119,10 @@ public class InitializareDateDemo implements CommandLineRunner {
 
             programari.creeazaProgramare(
                     token,
-                    pacient.getId(),
-                    medic.getId(),
-                    cabinet.getId(),
-                    serviciu.getId(),
+                    pacient.getIdUtilizator(),
+                    medic.getIdUtilizator(),
+                    cabinet.getIdCabinet(),
+                    serviciu.getIdServiciuMedical(),
                     zi.withHour(10)
             );
 

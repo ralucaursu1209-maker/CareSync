@@ -4,13 +4,12 @@ import ro.caresync.domain.Cabinet;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 public interface ICabinetEntityRepository {
 
     Cabinet salveaza(Cabinet cabinet);
 
-    Optional<Cabinet> cautaDupaId(UUID id);
+    Optional<Cabinet> cautaDupaId(Long idCabinet);
 
     List<Cabinet> toate();
 }

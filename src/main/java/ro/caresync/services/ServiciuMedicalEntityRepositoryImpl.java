@@ -8,13 +8,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class ServiciuMedicalEntityRepositoryImpl
         implements IServiciuMedicalEntityRepository {
 
-    private final Map<UUID, ServiciuMedical> servicii =
+    private final Map<Long, ServiciuMedical> servicii =
             new LinkedHashMap<>();
 
     @Override
@@ -25,17 +24,19 @@ public class ServiciuMedicalEntityRepositoryImpl
                 serviciu, "Serviciul medical este obligatoriu."
         );
 
-        servicii.put(serviciu.getId(), serviciu);
+        servicii.put(serviciu.getIdServiciuMedical(), serviciu);
         return serviciu;
     }
 
     @Override
-    public synchronized Optional<ServiciuMedical> cautaDupaId(UUID id) {
+    public synchronized Optional<ServiciuMedical> cautaDupaId(
+            Long idServiciuMedical
+    ) {
         Objects.requireNonNull(
-                id, "ID-ul serviciului medical este obligatoriu."
+                idServiciuMedical, "ID-ul serviciului medical este obligatoriu."
         );
 
-        return Optional.ofNullable(servicii.get(id));
+        return Optional.ofNullable(servicii.get(idServiciuMedical));
     }
 
     @Override

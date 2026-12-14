@@ -4,14 +4,13 @@ import ro.caresync.domain.Programare;
 import ro.caresync.domain.ServiciuMedical;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public interface IProgramareEntityFactory {
 
     Programare creeaza(
-            UUID pacientId,
-            UUID medicId,
-            UUID cabinetId,
+            Long idPacient,
+            Long idMedic,
+            Long idCabinet,
             ServiciuMedical serviciu,
             LocalDateTime inceput,
             LocalDateTime acum

@@ -1,19 +1,20 @@
 package ro.caresync.application;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import ro.caresync.domain.*;
 import ro.caresync.services.*;
-
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 public class AdministrareClinicaWorkflowServiceImpl
         implements IAdministrareClinicaWorkflowService {
 
@@ -24,7 +25,9 @@ public class AdministrareClinicaWorkflowServiceImpl
     private final IDisponibilitateRepository disponibilitateRepository;
     private final IProgramareEntityRepository programareRepository;
     private final IProgramareDomainService programareService;
+    private final GeneratorId generatorId;
 
+    @Autowired
     public AdministrareClinicaWorkflowServiceImpl(
             IUtilizatorEntityRepository utilizatorRepository,
             ICabinetEntityRepository cabinetRepository,
@@ -32,7 +35,8 @@ public class AdministrareClinicaWorkflowServiceImpl
             IAutentificareService autentificareService,
             IDisponibilitateRepository disponibilitateRepository,
             IProgramareEntityRepository programareRepository,
-            IProgramareDomainService programareService
+            IProgramareDomainService programareService,
+            GeneratorId generatorId
     ) {
         this.utilizatorRepository = utilizatorRepository;
         this.cabinetRepository = cabinetRepository;
@@ -41,29 +45,38 @@ public class AdministrareClinicaWorkflowServiceImpl
         this.disponibilitateRepository = disponibilitateRepository;
         this.programareRepository = programareRepository;
         this.programareService = programareService;
+        this.generatorId = generatorId;
     }
 
     @Override
     public Cabinet adaugaCabinet(
-            String token, String denumire, String locatie
+            String token,
+            String denumire,
+            String locatie
     ) {
         verificaAdministrator(token);
 
-        return cabinetRepository.salveaza(
-                new Cabinet(UUID.randomUUID(), denumire, locatie)
+        Cabinet cabinet = new Cabinet(
+                generatorId.urmatorulId(),
+                denumire,
+                locatie
         );
+
+        return cabinetRepository.salveaza(cabinet);
     }
 
     @Override
     public Cabinet modificaCabinet(
             String token,
-            UUID cabinetId,
+            Long idCabinet,
             String denumire,
             String locatie
     ) {
         verificaAdministrator(token);
-        Cabinet cabinet = gasesteCabinet(cabinetId);
+
+        Cabinet cabinet = gasesteCabinet(idCabinet);
         cabinet.actualizeazaInformatii(denumire, locatie);
+
         return cabinetRepository.salveaza(cabinet);
     }
 
@@ -77,40 +90,48 @@ public class AdministrareClinicaWorkflowServiceImpl
         synchronized (programareService) {
             verificaAdministrator(token);
 
-            return serviciuRepository.salveaza(
-                    new ServiciuMedical(
-                            UUID.randomUUID(),
-                            denumire,
-                            durataMinute,
-                            tarif
-                    )
+            ServiciuMedical serviciu = new ServiciuMedical(
+                    generatorId.urmatorulId(),
+                    denumire,
+                    durataMinute,
+                    tarif
             );
+
+            return serviciuRepository.salveaza(serviciu);
         }
     }
 
     @Override
     public ServiciuMedical modificaServiciuMedical(
             String token,
-            UUID serviciuId,
+            Long idServiciuMedical,
             String denumire,
             int durataMinute,
             SumaMonetara tarif
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            ServiciuMedical serviciu = gasesteServiciu(serviciuId);
+
+            ServiciuMedical serviciu =
+                    gasesteServiciu(idServiciuMedical);
+
             serviciu.actualizeaza(denumire, durataMinute, tarif);
+
             return serviciuRepository.salveaza(serviciu);
         }
     }
 
     @Override
     public void dezactiveazaServiciuMedical(
-            String token, UUID serviciuId
+            String token,
+            Long idServiciuMedical
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            ServiciuMedical serviciu = gasesteServiciu(serviciuId);
+
+            ServiciuMedical serviciu =
+                    gasesteServiciu(idServiciuMedical);
+
             serviciu.dezactiveaza();
             serviciuRepository.salveaza(serviciu);
         }
@@ -118,11 +139,15 @@ public class AdministrareClinicaWorkflowServiceImpl
 
     @Override
     public void activeazaServiciuMedical(
-            String token, UUID serviciuId
+            String token,
+            Long idServiciuMedical
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            ServiciuMedical serviciu = gasesteServiciu(serviciuId);
+
+            ServiciuMedical serviciu =
+                    gasesteServiciu(idServiciuMedical);
+
             serviciu.activeaza();
             serviciuRepository.salveaza(serviciu);
         }
@@ -131,22 +156,26 @@ public class AdministrareClinicaWorkflowServiceImpl
     @Override
     public ProgramLucruMedic adaugaProgramLucru(
             String token,
-            UUID medicId,
-            UUID cabinetId,
+            Long idMedic,
+            Long idCabinet,
             IntervalOrar interval
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            verificaMedicActiv(medicId);
-            gasesteCabinet(cabinetId);
+            verificaMedicActiv(idMedic);
+            gasesteCabinet(idCabinet);
 
             ProgramLucruMedic program = new ProgramLucruMedic(
-                    UUID.randomUUID(), medicId, cabinetId, interval
+                    generatorId.urmatorulId(),
+                    idMedic,
+                    idCabinet,
+                    interval
             );
 
             verificaSuprapunereProgram(program);
 
             disponibilitateRepository.salveazaProgramLucru(program);
+
             return program;
         }
     }
@@ -154,35 +183,38 @@ public class AdministrareClinicaWorkflowServiceImpl
     @Override
     public ProgramLucruMedic modificaProgramLucru(
             String token,
-            UUID programId,
-            UUID cabinetId,
+            Long idProgramLucru,
+            Long idCabinet,
             IntervalOrar interval
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            Objects.requireNonNull(programId, "Programul este obligatoriu.");
+
+            Objects.requireNonNull(
+                    idProgramLucru,
+                    "Programul este obligatoriu."
+            );
 
             ProgramLucruMedic existent = disponibilitateRepository
-                    .cautaProgramDupaId(programId)
+                    .cautaProgramDupaId(idProgramLucru)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "Programul de lucru nu există."
                     ));
 
-            verificaMedicActiv(existent.getMedicId());
-            gasesteCabinet(cabinetId);
+            verificaMedicActiv(existent.getIdMedic());
+            gasesteCabinet(idCabinet);
 
-            // Validăm o copie înainte de a modifica obiectul existent.
             ProgramLucruMedic candidat = new ProgramLucruMedic(
-                    existent.getId(),
-                    existent.getMedicId(),
-                    cabinetId,
+                    existent.getIdProgramLucru(),
+                    existent.getIdMedic(),
+                    idCabinet,
                     interval
             );
 
             verificaSuprapunereProgram(candidat);
             verificaAcoperireaProgramarilor(candidat);
 
-            existent.actualizeaza(cabinetId, interval);
+            existent.actualizeaza(idCabinet, interval);
             disponibilitateRepository.salveazaProgramLucru(existent);
 
             return existent;
@@ -192,18 +224,18 @@ public class AdministrareClinicaWorkflowServiceImpl
     @Override
     public PerioadaIndisponibilitate adaugaIndisponibilitateMedic(
             String token,
-            UUID medicId,
+            Long idMedic,
             IntervalOrar interval,
             String motiv
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            verificaMedicActiv(medicId);
+            verificaMedicActiv(idMedic);
 
             PerioadaIndisponibilitate perioada =
                     new PerioadaIndisponibilitate(
-                            UUID.randomUUID(),
-                            medicId,
+                            generatorId.urmatorulId(),
+                            idMedic,
                             null,
                             interval,
                             motiv
@@ -219,19 +251,19 @@ public class AdministrareClinicaWorkflowServiceImpl
     @Override
     public PerioadaIndisponibilitate adaugaIndisponibilitateCabinet(
             String token,
-            UUID cabinetId,
+            Long idCabinet,
             IntervalOrar interval,
             String motiv
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            gasesteCabinet(cabinetId);
+            gasesteCabinet(idCabinet);
 
             PerioadaIndisponibilitate perioada =
                     new PerioadaIndisponibilitate(
-                            UUID.randomUUID(),
+                            generatorId.urmatorulId(),
                             null,
-                            cabinetId,
+                            idCabinet,
                             interval,
                             motiv
                     );
@@ -246,7 +278,7 @@ public class AdministrareClinicaWorkflowServiceImpl
     @Override
     public PerioadaIndisponibilitate modificaIndisponibilitate(
             String token,
-            UUID indisponibilitateId,
+            Long idIndisponibilitate,
             IntervalOrar interval,
             String motiv
     ) {
@@ -254,13 +286,13 @@ public class AdministrareClinicaWorkflowServiceImpl
             verificaAdministrator(token);
 
             PerioadaIndisponibilitate existenta =
-                    gasesteIndisponibilitate(indisponibilitateId);
+                    gasesteIndisponibilitate(idIndisponibilitate);
 
             PerioadaIndisponibilitate candidat =
                     new PerioadaIndisponibilitate(
-                            existenta.getId(),
-                            existenta.getMedicId(),
-                            existenta.getCabinetId(),
+                            existenta.getIdIndisponibilitate(),
+                            existenta.getIdMedic(),
+                            existenta.getIdCabinet(),
                             interval,
                             motiv
                     );
@@ -276,27 +308,32 @@ public class AdministrareClinicaWorkflowServiceImpl
 
     @Override
     public void eliminaIndisponibilitate(
-            String token, UUID indisponibilitateId
+            String token,
+            Long idIndisponibilitate
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            gasesteIndisponibilitate(indisponibilitateId);
+            gasesteIndisponibilitate(idIndisponibilitate);
+
             disponibilitateRepository.eliminaIndisponibilitate(
-                    indisponibilitateId
+                    idIndisponibilitate
             );
         }
     }
 
-    private void verificaSuprapunereProgram(ProgramLucruMedic candidat) {
+    private void verificaSuprapunereProgram(
+            ProgramLucruMedic candidat
+    ) {
         boolean conflict = disponibilitateRepository.toateProgramele()
                 .stream()
-                .filter(p -> !p.getId().equals(candidat.getId()))
+                .filter(p -> !p.getIdProgramLucru()
+                        .equals(candidat.getIdProgramLucru()))
                 .filter(p -> p.getInterval()
                         .seSuprapuneCu(candidat.getInterval()))
                 .anyMatch(p ->
-                        p.getMedicId().equals(candidat.getMedicId())
-                                || p.getCabinetId()
-                                .equals(candidat.getCabinetId())
+                        p.getIdMedic().equals(candidat.getIdMedic())
+                                || p.getIdCabinet()
+                                .equals(candidat.getIdCabinet())
                 );
 
         if (conflict) {
@@ -313,24 +350,30 @@ public class AdministrareClinicaWorkflowServiceImpl
         List<ProgramLucruMedic> altePrograme =
                 disponibilitateRepository.toateProgramele()
                         .stream()
-                        .filter(p -> !p.getId().equals(candidat.getId()))
+                        .filter(p -> !p.getIdProgramLucru()
+                                .equals(candidat.getIdProgramLucru()))
                         .toList();
 
         boolean lasaProgramariNeacoperite = programareRepository.toate()
                 .stream()
                 .filter(p -> p.getStatus() == StatusProgramare.ACTIVA)
-                .filter(p -> p.getMedicId().equals(candidat.getMedicId()))
+                .filter(p -> p.getIdMedic()
+                        .equals(candidat.getIdMedic()))
                 .anyMatch(p -> {
                     boolean acoperitDeCandidat =
-                            candidat.getCabinetId().equals(p.getCabinetId())
+                            candidat.getIdCabinet()
+                                    .equals(p.getIdCabinet())
                                     && candidat.contine(p.getInterval());
 
                     boolean acoperitDeAltProgram = altePrograme.stream()
                             .anyMatch(program ->
-                                    program.getMedicId().equals(p.getMedicId())
-                                            && program.getCabinetId()
-                                            .equals(p.getCabinetId())
-                                            && program.contine(p.getInterval())
+                                    program.getIdMedic()
+                                            .equals(p.getIdMedic())
+                                            && program.getIdCabinet()
+                                            .equals(p.getIdCabinet())
+                                            && program.contine(
+                                            p.getInterval()
+                                    )
                             );
 
                     return !acoperitDeCandidat && !acoperitDeAltProgram;
@@ -353,9 +396,9 @@ public class AdministrareClinicaWorkflowServiceImpl
                 .filter(p -> p.getInterval()
                         .seSuprapuneCu(perioada.getInterval()))
                 .anyMatch(p ->
-                        p.getMedicId().equals(perioada.getMedicId())
-                                || p.getCabinetId()
-                                .equals(perioada.getCabinetId())
+                        p.getIdMedic().equals(perioada.getIdMedic())
+                                || p.getIdCabinet()
+                                .equals(perioada.getIdCabinet())
                 );
 
         if (conflict) {
@@ -367,11 +410,11 @@ public class AdministrareClinicaWorkflowServiceImpl
     }
 
     private void verificaAdministrator(String token) {
-        UUID utilizatorId =
+        Long idUtilizator =
                 autentificareService.utilizatorAutentificat(token);
 
         Utilizator utilizator = utilizatorRepository
-                .cautaDupaId(utilizatorId)
+                .cautaDupaId(idUtilizator)
                 .orElseThrow(() -> new SecurityException(
                         "Acces administrativ nepermis."
                 ));
@@ -384,11 +427,14 @@ public class AdministrareClinicaWorkflowServiceImpl
         }
     }
 
-    private void verificaMedicActiv(UUID medicId) {
-        Objects.requireNonNull(medicId, "Medicul este obligatoriu.");
+    private void verificaMedicActiv(Long idMedic) {
+        Objects.requireNonNull(
+                idMedic,
+                "Medicul este obligatoriu."
+        );
 
         Utilizator utilizator = utilizatorRepository
-                .cautaDupaId(medicId)
+                .cautaDupaId(idMedic)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Medicul nu există."
                 ));
@@ -400,39 +446,45 @@ public class AdministrareClinicaWorkflowServiceImpl
         }
     }
 
-    private Cabinet gasesteCabinet(UUID cabinetId) {
+    private Cabinet gasesteCabinet(Long idCabinet) {
         Objects.requireNonNull(
-                cabinetId, "ID-ul cabinetului este obligatoriu."
+                idCabinet,
+                "ID-ul cabinetului este obligatoriu."
         );
 
-        return cabinetRepository.cautaDupaId(cabinetId)
+        return cabinetRepository.cautaDupaId(idCabinet)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Cabinetul nu există."
                 ));
     }
 
-    private ServiciuMedical gasesteServiciu(UUID serviciuId) {
+    private ServiciuMedical gasesteServiciu(Long idServiciuMedical) {
         Objects.requireNonNull(
-                serviciuId, "ID-ul serviciului este obligatoriu."
+                idServiciuMedical,
+                "ID-ul serviciului este obligatoriu."
         );
 
-        return serviciuRepository.cautaDupaId(serviciuId)
+        return serviciuRepository.cautaDupaId(idServiciuMedical)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Serviciul medical nu există."
                 ));
     }
 
-    private PerioadaIndisponibilitate gasesteIndisponibilitate(UUID id) {
+    private PerioadaIndisponibilitate gasesteIndisponibilitate(
+            Long idIndisponibilitate
+    ) {
         Objects.requireNonNull(
-                id, "ID-ul indisponibilității este obligatoriu."
+                idIndisponibilitate,
+                "ID-ul indisponibilității este obligatoriu."
         );
 
         return disponibilitateRepository
-                .cautaIndisponibilitateDupaId(id)
+                .cautaIndisponibilitateDupaId(idIndisponibilitate)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Perioada de indisponibilitate nu există."
                 ));
     }
+
     @Override
     public RaportProgramari raportProgramari(
             String token,
@@ -440,8 +492,10 @@ public class AdministrareClinicaWorkflowServiceImpl
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
+
             Objects.requireNonNull(
-                    perioada, "Perioada este obligatorie."
+                    perioada,
+                    "Perioada este obligatorie."
             );
 
             List<Programare> selectate = programareRepository.toate()
@@ -463,11 +517,15 @@ public class AdministrareClinicaWorkflowServiceImpl
                     .count();
 
             long finalizate = selectate.stream()
-                    .filter(p -> p.getStatus() == StatusProgramare.FINALIZATA)
+                    .filter(p -> p.getStatus()
+                            == StatusProgramare.FINALIZATA)
                     .count();
 
             return new RaportProgramari(
-                    selectate.size(), active, anulate, finalizate
+                    selectate.size(),
+                    active,
+                    anulate,
+                    finalizate
             );
         }
     }
@@ -475,14 +533,16 @@ public class AdministrareClinicaWorkflowServiceImpl
     @Override
     public double gradOcupareCabinet(
             String token,
-            UUID cabinetId,
+            Long idCabinet,
             IntervalOrar perioada
     ) {
         synchronized (programareService) {
             verificaAdministrator(token);
-            gasesteCabinet(cabinetId);
+            gasesteCabinet(idCabinet);
+
             Objects.requireNonNull(
-                    perioada, "Perioada este obligatorie."
+                    perioada,
+                    "Perioada este obligatorie."
             );
 
             List<IntervalOrar> disponibile = new ArrayList<>();
@@ -490,12 +550,13 @@ public class AdministrareClinicaWorkflowServiceImpl
             for (ProgramLucruMedic program :
                     disponibilitateRepository.toateProgramele()) {
 
-                if (!cabinetId.equals(program.getCabinetId())) {
+                if (!idCabinet.equals(program.getIdCabinet())) {
                     continue;
                 }
 
                 IntervalOrar parte = intersectie(
-                        program.getInterval(), perioada
+                        program.getInterval(),
+                        perioada
                 );
 
                 if (parte == null) {
@@ -508,8 +569,9 @@ public class AdministrareClinicaWorkflowServiceImpl
                 for (PerioadaIndisponibilitate indisponibilitate :
                         disponibilitateRepository
                                 .cautaIndisponibilitatiMedic(
-                                        program.getMedicId()
+                                        program.getIdMedic()
                                 )) {
+
                     intervaleMedic = eliminaInterval(
                             intervaleMedic,
                             indisponibilitate.getInterval()
@@ -523,7 +585,8 @@ public class AdministrareClinicaWorkflowServiceImpl
 
             for (PerioadaIndisponibilitate indisponibilitate :
                     disponibilitateRepository
-                            .cautaIndisponibilitatiCabinet(cabinetId)) {
+                            .cautaIndisponibilitatiCabinet(idCabinet)) {
+
                 disponibile = eliminaInterval(
                         disponibile,
                         indisponibilitate.getInterval()
@@ -539,7 +602,7 @@ public class AdministrareClinicaWorkflowServiceImpl
             List<IntervalOrar> ocupate = new ArrayList<>();
 
             for (Programare programare : programareRepository.toate()) {
-                if (!cabinetId.equals(programare.getCabinetId())
+                if (!idCabinet.equals(programare.getIdCabinet())
                         || programare.getStatus()
                         == StatusProgramare.ANULATA) {
                     continue;
@@ -547,7 +610,8 @@ public class AdministrareClinicaWorkflowServiceImpl
 
                 for (IntervalOrar disponibil : disponibile) {
                     IntervalOrar parte = intersectie(
-                            programare.getInterval(), disponibil
+                            programare.getInterval(),
+                            disponibil
                     );
 
                     if (parte != null) {
@@ -570,11 +634,13 @@ public class AdministrareClinicaWorkflowServiceImpl
     ) {
         LocalDateTime inceput = primul.inceput()
                 .isAfter(alDoilea.inceput())
-                ? primul.inceput() : alDoilea.inceput();
+                ? primul.inceput()
+                : alDoilea.inceput();
 
         LocalDateTime sfarsit = primul.sfarsit()
                 .isBefore(alDoilea.sfarsit())
-                ? primul.sfarsit() : alDoilea.sfarsit();
+                ? primul.sfarsit()
+                : alDoilea.sfarsit();
 
         return inceput.isBefore(sfarsit)
                 ? new IntervalOrar(inceput, sfarsit)
@@ -597,13 +663,15 @@ public class AdministrareClinicaWorkflowServiceImpl
 
             if (interval.inceput().isBefore(comun.inceput())) {
                 rezultat.add(new IntervalOrar(
-                        interval.inceput(), comun.inceput()
+                        interval.inceput(),
+                        comun.inceput()
                 ));
             }
 
             if (comun.sfarsit().isBefore(interval.sfarsit())) {
                 rezultat.add(new IntervalOrar(
-                        comun.sfarsit(), interval.sfarsit()
+                        comun.sfarsit(),
+                        interval.sfarsit()
                 ));
             }
         }
@@ -633,11 +701,15 @@ public class AdministrareClinicaWorkflowServiceImpl
             } else {
                 LocalDateTime sfarsit = interval.sfarsit()
                         .isAfter(ultimul.sfarsit())
-                        ? interval.sfarsit() : ultimul.sfarsit();
+                        ? interval.sfarsit()
+                        : ultimul.sfarsit();
 
                 rezultat.set(
                         rezultat.size() - 1,
-                        new IntervalOrar(ultimul.inceput(), sfarsit)
+                        new IntervalOrar(
+                                ultimul.inceput(),
+                                sfarsit
+                        )
                 );
             }
         }
@@ -649,7 +721,8 @@ public class AdministrareClinicaWorkflowServiceImpl
         return intervale.stream()
                 .mapToDouble(interval -> {
                     Duration durata = Duration.between(
-                            interval.inceput(), interval.sfarsit()
+                            interval.inceput(),
+                            interval.sfarsit()
                     );
 
                     return durata.getSeconds()
@@ -657,4 +730,5 @@ public class AdministrareClinicaWorkflowServiceImpl
                 })
                 .sum();
     }
+
 }

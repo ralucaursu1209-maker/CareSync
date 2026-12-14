@@ -5,8 +5,6 @@ import org.junit.jupiter.api.Test;
 import ro.caresync.domain.*;
 import ro.caresync.services.*;
 
-import java.util.UUID;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class TestAdministrareConturiWorkflowService {
@@ -14,12 +12,15 @@ class TestAdministrareConturiWorkflowService {
     private IAdministrareConturiWorkflowService workflow;
     private IUtilizatorEntityRepository utilizatori;
     private IAutentificareService autentificare;
+    private GeneratorId generatorId;
 
     private Administrator administrator;
     private String tokenAdministrator;
 
     @BeforeEach
     void pregateste() {
+        generatorId = new GeneratorId();
+
         utilizatori = new UtilizatorEntityRepositoryImpl();
 
         IParolaService parole = new ParolaServiceImpl();
@@ -29,11 +30,14 @@ class TestAdministrareConturiWorkflowService {
         );
 
         workflow = new AdministrareConturiWorkflowServiceImpl(
-                utilizatori, parole, autentificare
+                utilizatori,
+                parole,
+                autentificare,
+                generatorId
         );
 
         administrator = new Administrator(
-                UUID.randomUUID(),
+                generatorId.urmatorulId(),
                 "Dima",
                 "Elena",
                 new AdresaEmail("admin@example.com"),
@@ -113,11 +117,17 @@ class TestAdministrareConturiWorkflowService {
         Pacient pacient = creeazaPacient();
 
         workflow.dezactiveazaCont(
-                tokenAdministrator, pacient.getId()
+                tokenAdministrator,
+                pacient.getIdUtilizator()
         );
 
         assertFalse(pacient.isActiv());
-        assertTrue(utilizatori.cautaDupaId(pacient.getId()).isPresent());
+
+        assertTrue(
+                utilizatori.cautaDupaId(
+                        pacient.getIdUtilizator()
+                ).isPresent()
+        );
     }
 
     @Test
@@ -126,7 +136,7 @@ class TestAdministrareConturiWorkflowService {
                 IllegalStateException.class,
                 () -> workflow.dezactiveazaCont(
                         tokenAdministrator,
-                        administrator.getId()
+                        administrator.getIdUtilizator()
                 )
         );
 
@@ -147,7 +157,8 @@ class TestAdministrareConturiWorkflowService {
         );
 
         workflow.dezactiveazaCont(
-                tokenAltAdministrator, administrator.getId()
+                tokenAltAdministrator,
+                administrator.getIdUtilizator()
         );
 
         assertThrows(
@@ -164,7 +175,7 @@ class TestAdministrareConturiWorkflowService {
 
         workflow.modificaPacient(
                 tokenAdministrator,
-                pacient.getId(),
+                pacient.getIdUtilizator(),
                 "Ionescu",
                 "Ioana",
                 new AdresaEmail("ioana@example.com"),
@@ -173,21 +184,25 @@ class TestAdministrareConturiWorkflowService {
 
         assertEquals("Ionescu", pacient.getNume());
         assertEquals("Ioana", pacient.getPrenume());
+
         assertEquals(
                 new AdresaEmail("ioana@example.com"),
                 pacient.getEmail()
         );
+
         assertEquals("0700000099", pacient.getTelefon());
 
-        assertTrue(utilizatori.cautaDupaEmail(
-                new AdresaEmail("pacient@example.com")
-        ).isEmpty());
+        assertTrue(
+                utilizatori.cautaDupaEmail(
+                        new AdresaEmail("pacient@example.com")
+                ).isEmpty()
+        );
 
         assertEquals(
-                pacient.getId(),
+                pacient.getIdUtilizator(),
                 utilizatori.cautaDupaEmail(
                         new AdresaEmail("ioana@example.com")
-                ).orElseThrow().getId()
+                ).orElseThrow().getIdUtilizator()
         );
     }
 
@@ -199,7 +214,7 @@ class TestAdministrareConturiWorkflowService {
                 IllegalArgumentException.class,
                 () -> workflow.modificaPacient(
                         tokenAdministrator,
-                        pacient.getId(),
+                        pacient.getIdUtilizator(),
                         "Alt nume",
                         "Alt prenume",
                         administrator.getEmail(),
@@ -209,10 +224,12 @@ class TestAdministrareConturiWorkflowService {
 
         assertEquals("Pop", pacient.getNume());
         assertEquals("Ana", pacient.getPrenume());
+
         assertEquals(
                 new AdresaEmail("pacient@example.com"),
                 pacient.getEmail()
         );
+
         assertEquals("0700000001", pacient.getTelefon());
     }
 
@@ -224,7 +241,7 @@ class TestAdministrareConturiWorkflowService {
                 IllegalArgumentException.class,
                 () -> workflow.modificaPacient(
                         tokenAdministrator,
-                        pacient.getId(),
+                        pacient.getIdUtilizator(),
                         "Alt nume",
                         "Alt prenume",
                         new AdresaEmail("nou@example.com"),
@@ -234,10 +251,12 @@ class TestAdministrareConturiWorkflowService {
 
         assertEquals("Pop", pacient.getNume());
         assertEquals("Ana", pacient.getPrenume());
+
         assertEquals(
                 new AdresaEmail("pacient@example.com"),
                 pacient.getEmail()
         );
+
         assertEquals("0700000001", pacient.getTelefon());
     }
 
@@ -253,7 +272,7 @@ class TestAdministrareConturiWorkflowService {
 
         workflow.modificaMedic(
                 tokenAdministrator,
-                medic.getId(),
+                medic.getIdUtilizator(),
                 "Stan",
                 "Ioan",
                 new AdresaEmail("ioan@example.com"),
@@ -262,6 +281,7 @@ class TestAdministrareConturiWorkflowService {
 
         assertEquals("Ioan", medic.getPrenume());
         assertEquals("Dermatologie", medic.getSpecializare());
+
         assertEquals(
                 new AdresaEmail("ioan@example.com"),
                 medic.getEmail()
@@ -272,22 +292,26 @@ class TestAdministrareConturiWorkflowService {
     void administratorulIsiPoateModificaDatele() {
         workflow.modificaAdministrator(
                 tokenAdministrator,
-                administrator.getId(),
+                administrator.getIdUtilizator(),
                 "Dima",
                 "Elena Maria",
                 new AdresaEmail("elena@example.com")
         );
 
         assertEquals("Elena Maria", administrator.getPrenume());
+
         assertEquals(
                 new AdresaEmail("elena@example.com"),
                 administrator.getEmail()
         );
+
         assertTrue(administrator.isActiv());
 
         assertEquals(
-                administrator.getId(),
-                autentificare.utilizatorAutentificat(tokenAdministrator)
+                administrator.getIdUtilizator(),
+                autentificare.utilizatorAutentificat(
+                        tokenAdministrator
+                )
         );
     }
 
@@ -300,7 +324,7 @@ class TestAdministrareConturiWorkflowService {
                 SecurityException.class,
                 () -> workflow.modificaPacient(
                         tokenPacient,
-                        pacient.getId(),
+                        pacient.getIdUtilizator(),
                         "Alt nume",
                         "Alt prenume",
                         new AdresaEmail("nou@example.com"),

@@ -9,7 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CabinetDTO(
 
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+        @JsonProperty("idCabinet")
         Long idCabinet,
 
         @NotBlank(message = "Denumirea cabinetului este obligatorie")

@@ -14,7 +14,7 @@ import java.math.BigDecimal;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ServiciuMedicalDTO(
 
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+        @JsonProperty("idServiciuMedical")
         Long idServiciuMedical,
 
         @NotBlank(message = "Denumirea serviciului este obligatorie")
@@ -30,7 +30,7 @@ public record ServiciuMedicalDTO(
         @NotBlank(message = "Moneda este obligatorie")
         String moneda,
 
-        @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+        @JsonProperty("activ")
         boolean activ
 
 ) {

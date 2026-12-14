@@ -1,5 +1,9 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
@@ -7,6 +11,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "cabinete")
+@JsonRootName("cabinet")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Cabinet {
 
     @Id
@@ -14,11 +20,11 @@ public class Cabinet {
     private Long idCabinet;
 
     @NotBlank
-    @Column(name = "denumire", nullable = false)
+    @Column(nullable = false)
     private String denumire;
 
     @NotBlank
-    @Column(name = "locatie", nullable = false)
+    @Column(nullable = false)
     private String locatie;
 
     protected Cabinet() {
@@ -64,14 +70,17 @@ public class Cabinet {
         return valoare.strip();
     }
 
+    @JsonProperty("idCabinet")
     public Long getIdCabinet() {
         return idCabinet;
     }
 
+    @JsonProperty("denumire")
     public String getDenumire() {
         return denumire;
     }
 
+    @JsonProperty("locatie")
     public String getLocatie() {
         return locatie;
     }

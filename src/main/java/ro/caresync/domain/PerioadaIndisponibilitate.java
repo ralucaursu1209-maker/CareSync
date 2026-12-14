@@ -1,5 +1,10 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -8,6 +13,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "perioade_indisponibilitate")
+@JsonRootName("perioadaIndisponibilitate")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class PerioadaIndisponibilitate {
 
     @Id
@@ -20,6 +27,15 @@ public class PerioadaIndisponibilitate {
     @Column(name = "id_cabinet")
     private Long idCabinet;
 
+    @NotNull
+    @Embedded
+    private IntervalOrar interval;
+
+    @NotBlank
+    @Column(nullable = false)
+    private String motiv;
+
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "id_medic",
@@ -28,6 +44,7 @@ public class PerioadaIndisponibilitate {
     )
     private Medic medic;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "id_cabinet",
@@ -35,14 +52,6 @@ public class PerioadaIndisponibilitate {
             updatable = false
     )
     private Cabinet cabinet;
-
-    @NotNull
-    @Embedded
-    private IntervalOrar interval;
-
-    @NotBlank
-    @Column(name = "motiv", nullable = false)
-    private String motiv;
 
     protected PerioadaIndisponibilitate() {
     }
@@ -61,7 +70,7 @@ public class PerioadaIndisponibilitate {
 
         if ((idMedic == null) == (idCabinet == null)) {
             throw new IllegalArgumentException(
-                    "Indisponibilitatea trebuie să aparțină unui medic sau unui cabinet."
+                    "Selectează fie un medic, fie un cabinet."
             );
         }
 
@@ -82,7 +91,7 @@ public class PerioadaIndisponibilitate {
 
         if (motiv == null || motiv.isBlank()) {
             throw new IllegalArgumentException(
-                    "Motivul indisponibilității este obligatoriu."
+                    "Motivul este obligatoriu."
             );
         }
 
@@ -90,22 +99,27 @@ public class PerioadaIndisponibilitate {
         this.motiv = motiv.strip();
     }
 
+    @JsonProperty("idIndisponibilitate")
     public Long getIdIndisponibilitate() {
         return idIndisponibilitate;
     }
 
+    @JsonProperty("idMedic")
     public Long getIdMedic() {
         return idMedic;
     }
 
+    @JsonProperty("idCabinet")
     public Long getIdCabinet() {
         return idCabinet;
     }
 
+    @JsonProperty("interval")
     public IntervalOrar getInterval() {
         return interval;
     }
 
+    @JsonProperty("motiv")
     public String getMotiv() {
         return motiv;
     }

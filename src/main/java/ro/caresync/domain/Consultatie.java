@@ -1,5 +1,10 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -9,6 +14,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "consultatii")
+@JsonRootName("consultatie")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Consultatie {
 
     @Id
@@ -19,6 +26,19 @@ public class Consultatie {
     @Column(name = "id_programare", nullable = false, unique = true)
     private Long idProgramare;
 
+    @NotNull
+    @Column(name = "data_consultatiei", nullable = false)
+    private LocalDateTime dataConsultatiei;
+
+    @NotBlank
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String diagnostic;
+
+    @NotBlank
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String tratament;
+
+    @JsonIgnore
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "id_programare",
@@ -28,26 +48,6 @@ public class Consultatie {
             unique = true
     )
     private Programare programare;
-
-    @NotNull
-    @Column(name = "data_consultatiei", nullable = false)
-    private LocalDateTime dataConsultatiei;
-
-    @NotBlank
-    @Column(
-            name = "diagnostic",
-            nullable = false,
-            columnDefinition = "TEXT"
-    )
-    private String diagnostic;
-
-    @NotBlank
-    @Column(
-            name = "tratament",
-            nullable = false,
-            columnDefinition = "TEXT"
-    )
-    private String tratament;
 
     protected Consultatie() {
     }
@@ -66,7 +66,7 @@ public class Consultatie {
 
         this.idProgramare = Objects.requireNonNull(
                 idProgramare,
-                "ID-ul programării este obligatoriu."
+                "Programarea este obligatorie."
         );
 
         this.dataConsultatiei = Objects.requireNonNull(
@@ -98,22 +98,27 @@ public class Consultatie {
         return valoare.strip();
     }
 
+    @JsonProperty("idConsultatie")
     public Long getIdConsultatie() {
         return idConsultatie;
     }
 
+    @JsonProperty("idProgramare")
     public Long getIdProgramare() {
         return idProgramare;
     }
 
+    @JsonProperty("dataConsultatiei")
     public LocalDateTime getDataConsultatiei() {
         return dataConsultatiei;
     }
 
+    @JsonProperty("diagnostic")
     public String getDiagnostic() {
         return diagnostic;
     }
 
+    @JsonProperty("tratament")
     public String getTratament() {
         return tratament;
     }

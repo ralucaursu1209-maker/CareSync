@@ -1,5 +1,10 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -9,6 +14,8 @@ import java.util.Objects;
 @Entity
 @Table(name = "utilizatori")
 @Inheritance(strategy = InheritanceType.JOINED)
+@JsonRootName("utilizator")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public abstract class Utilizator {
 
     @Id
@@ -16,22 +23,23 @@ public abstract class Utilizator {
     private Long idUtilizator;
 
     @NotBlank
-    @Column(name = "nume", nullable = false)
+    @Column(nullable = false)
     private String nume;
 
     @NotBlank
-    @Column(name = "prenume", nullable = false)
+    @Column(nullable = false)
     private String prenume;
 
     @NotNull
     @Embedded
     private AdresaEmail email;
 
+    @JsonIgnore
     @NotBlank
-    @Column(name = "hash_parola", nullable = false)
+    @Column(nullable = false)
     private String hashParola;
 
-    @Column(name = "activ", nullable = false)
+    @Column(nullable = false)
     private boolean activ;
 
     protected Utilizator() {
@@ -107,26 +115,32 @@ public abstract class Utilizator {
         activ = false;
     }
 
+    @JsonProperty("idUtilizator")
     public Long getIdUtilizator() {
         return idUtilizator;
     }
 
+    @JsonProperty("nume")
     public String getNume() {
         return nume;
     }
 
+    @JsonProperty("prenume")
     public String getPrenume() {
         return prenume;
     }
 
+    @JsonProperty("email")
     public AdresaEmail getEmail() {
         return email;
     }
 
+    @JsonIgnore
     public String getHashParola() {
         return hashParola;
     }
 
+    @JsonProperty("activ")
     public boolean isActiv() {
         return activ;
     }

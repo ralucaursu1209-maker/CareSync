@@ -1,15 +1,21 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 
 @Entity
 @Table(name = "pacienti")
 @PrimaryKeyJoinColumn(name = "id_utilizator")
+@JsonRootName("pacient")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Pacient extends Utilizator {
 
     @NotBlank
-    @Column(name = "telefon", nullable = false)
+    @Column(nullable = false)
     private String telefon;
 
     protected Pacient() {
@@ -31,6 +37,7 @@ public class Pacient extends Utilizator {
         );
     }
 
+    @JsonProperty("telefon")
     public String getTelefon() {
         return telefon;
     }

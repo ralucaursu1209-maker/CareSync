@@ -1,5 +1,9 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -9,6 +13,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "servicii_medicale")
+@JsonRootName("serviciuMedical")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class ServiciuMedical {
 
     @Id
@@ -16,7 +22,7 @@ public class ServiciuMedical {
     private Long idServiciuMedical;
 
     @NotBlank
-    @Column(name = "denumire", nullable = false)
+    @Column(nullable = false)
     private String denumire;
 
     @Positive
@@ -27,7 +33,7 @@ public class ServiciuMedical {
     @Embedded
     private SumaMonetara tarif;
 
-    @Column(name = "activ", nullable = false)
+    @Column(nullable = false)
     private boolean activ;
 
     protected ServiciuMedical() {
@@ -83,22 +89,27 @@ public class ServiciuMedical {
         activ = true;
     }
 
+    @JsonProperty("idServiciuMedical")
     public Long getIdServiciuMedical() {
         return idServiciuMedical;
     }
 
+    @JsonProperty("denumire")
     public String getDenumire() {
         return denumire;
     }
 
+    @JsonProperty("durataMinute")
     public int getDurataMinute() {
         return durataMinute;
     }
 
+    @JsonProperty("tarif")
     public SumaMonetara getTarif() {
         return tarif;
     }
 
+    @JsonProperty("activ")
     public boolean isActiv() {
         return activ;
     }

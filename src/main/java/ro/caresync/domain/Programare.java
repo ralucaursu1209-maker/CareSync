@@ -1,16 +1,25 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
+import ro.caresync.persistence.ProgramareEntityListener;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
-import ro.caresync.persistence.ProgramareEntityListener;
+
 @Entity
 @Table(name = "programari")
 @EntityListeners(ProgramareEntityListener.class)
+@JsonRootName("programare")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Programare {
+
     @Id
     @Column(name = "id_programare")
     private Long idProgramare;
@@ -30,42 +39,6 @@ public class Programare {
     @NotNull
     @Column(name = "id_serviciu_medical", nullable = false)
     private Long idServiciuMedical;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "id_pacient",
-            insertable = false,
-            updatable = false,
-            nullable = false
-    )
-    private Pacient pacient;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "id_medic",
-            insertable = false,
-            updatable = false,
-            nullable = false
-    )
-    private Medic medic;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "id_cabinet",
-            insertable = false,
-            updatable = false,
-            nullable = false
-    )
-    private Cabinet cabinet;
-
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(
-            name = "id_serviciu_medical",
-            insertable = false,
-            updatable = false,
-            nullable = false
-    )
-    private ServiciuMedical serviciuMedical;
 
     @NotNull
     @Embedded
@@ -94,8 +67,48 @@ public class Programare {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
+    @Column(nullable = false)
     private StatusProgramare status;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_pacient",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Pacient pacient;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_medic",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Medic medic;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_cabinet",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private Cabinet cabinet;
+
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(
+            name = "id_serviciu_medical",
+            insertable = false,
+            updatable = false,
+            nullable = false
+    )
+    private ServiciuMedical serviciuMedical;
 
     protected Programare() {
     }
@@ -252,7 +265,6 @@ public class Programare {
             );
 
             tarifNou = serviciuNou.getTarif();
-
         } else {
             Duration durataRezervata = Duration.between(
                     interval.inceput(),
@@ -311,34 +323,42 @@ public class Programare {
         }
     }
 
+    @JsonProperty("idProgramare")
     public Long getIdProgramare() {
         return idProgramare;
     }
 
+    @JsonProperty("idPacient")
     public Long getIdPacient() {
         return idPacient;
     }
 
+    @JsonProperty("idMedic")
     public Long getIdMedic() {
         return idMedic;
     }
 
+    @JsonProperty("idCabinet")
     public Long getIdCabinet() {
         return idCabinet;
     }
 
+    @JsonProperty("idServiciuMedical")
     public Long getIdServiciuMedical() {
         return idServiciuMedical;
     }
 
+    @JsonProperty("interval")
     public IntervalOrar getInterval() {
         return interval;
     }
 
+    @JsonProperty("tarifRezervat")
     public SumaMonetara getTarifRezervat() {
         return tarifRezervat;
     }
 
+    @JsonProperty("status")
     public StatusProgramare getStatus() {
         return status;
     }

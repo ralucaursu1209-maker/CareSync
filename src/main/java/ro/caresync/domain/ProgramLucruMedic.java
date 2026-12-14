@@ -1,5 +1,10 @@
 package ro.caresync.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonRootName;
+
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 
@@ -7,6 +12,8 @@ import java.util.Objects;
 
 @Entity
 @Table(name = "programe_lucru_medici")
+@JsonRootName("programLucruMedic")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class ProgramLucruMedic {
 
     @Id
@@ -21,6 +28,11 @@ public class ProgramLucruMedic {
     @Column(name = "id_cabinet", nullable = false)
     private Long idCabinet;
 
+    @NotNull
+    @Embedded
+    private IntervalOrar interval;
+
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "id_medic",
@@ -30,6 +42,7 @@ public class ProgramLucruMedic {
     )
     private Medic medic;
 
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
             name = "id_cabinet",
@@ -38,10 +51,6 @@ public class ProgramLucruMedic {
             nullable = false
     )
     private Cabinet cabinet;
-
-    @NotNull
-    @Embedded
-    private IntervalOrar interval;
 
     protected ProgramLucruMedic() {
     }
@@ -83,30 +92,34 @@ public class ProgramLucruMedic {
         this.interval = interval;
     }
 
-    public boolean contine(IntervalOrar intervalSolicitat) {
+    public boolean contine(IntervalOrar intervalProgramare) {
         Objects.requireNonNull(
-                intervalSolicitat,
-                "Intervalul solicitat este obligatoriu."
+                intervalProgramare,
+                "Intervalul programării este obligatoriu."
         );
 
-        return !intervalSolicitat.inceput()
+        return !intervalProgramare.inceput()
                 .isBefore(interval.inceput())
-                && !intervalSolicitat.sfarsit()
+                && !intervalProgramare.sfarsit()
                 .isAfter(interval.sfarsit());
     }
 
+    @JsonProperty("idProgramLucru")
     public Long getIdProgramLucru() {
         return idProgramLucru;
     }
 
+    @JsonProperty("idMedic")
     public Long getIdMedic() {
         return idMedic;
     }
 
+    @JsonProperty("idCabinet")
     public Long getIdCabinet() {
         return idCabinet;
     }
 
+    @JsonProperty("interval")
     public IntervalOrar getInterval() {
         return interval;
     }
